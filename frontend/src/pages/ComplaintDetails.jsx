@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -35,7 +36,7 @@ const ComplaintDetails = () => {
   };
 
   useEffect(() => {
-    fetchComplaint();
+    return schedulePageLoad(fetchComplaint);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -94,6 +95,14 @@ const ComplaintDetails = () => {
             <p>{complaint.aiReason}</p>
           </div>
 
+          {(complaint.beforeImage || complaint.afterImage || complaint.resolutionNote) && (
+            <div className="details-card">
+              <h2>Resolution evidence</h2>
+              {complaint.resolutionNote && <p>{complaint.resolutionNote}</p>}
+              {complaint.beforeImage && <img className="complaint-image-preview" src={complaint.beforeImage} alt="Before repair" />}
+              {complaint.afterImage && <img className="complaint-image-preview" src={complaint.afterImage} alt="After repair" />}
+            </div>
+          )}
           <div className="details-card">
             <h2>Status Timeline</h2>
             <ComplaintTimeline timeline={timeline} />

@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileSearch, Search, SlidersHorizontal } from "lucide-react";
@@ -32,7 +33,7 @@ const AdminComplaints = () => {
   };
 
   useEffect(() => {
-    fetchComplaints();
+    return schedulePageLoad(fetchComplaints);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

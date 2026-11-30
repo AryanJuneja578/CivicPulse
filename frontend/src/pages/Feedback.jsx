@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { useEffect, useState } from "react";
 import { MessageSquare, Star } from "lucide-react";
 import { getAllFeedbacks } from "../services/feedbackService";
@@ -20,7 +21,7 @@ const Feedback = () => {
   };
 
   useEffect(() => {
-    fetchFeedbacks();
+    return schedulePageLoad(fetchFeedbacks);
   }, []);
 
   if (loading) {

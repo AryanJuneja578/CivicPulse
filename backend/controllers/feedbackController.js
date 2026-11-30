@@ -1,6 +1,7 @@
 const Complaint = require("../models/Complaint");
 const Feedback = require("../models/Feedback");
 const User = require("../models/User");
+const { isObjectIdOrHexString } = require("mongoose");
 const { createStatusTimeline } = require("../utils/statusTimeline");
 const {
   getTrustScoreAfterFeedback,
@@ -11,14 +12,15 @@ const createFeedback = async (req, res, next) => {
   try {
     const { complaintId, rating, comment = "" } = req.body;
 
-    if (!complaintId || !rating) {
+    if (typeof complaintId !== "string" || !complaintId.trim() || !rating) {
       res.status(400);
       throw new Error("Complaint ID and rating are required.");
     }
 
-    const complaint = await Complaint.findOne({
-      $or: [{ _id: complaintId }, { complaintId }],
-    });
+    const cleanId = complaintId.trim();
+    const complaint = await Complaint.findOne(
+      isObjectIdOrHexString(cleanId) ? { _id: cleanId } : { complaintId: cleanId }
+    );
 
     if (!complaint) {
       res.status(404);
@@ -54,7 +56,7 @@ const createFeedback = async (req, res, next) => {
       isSatisfied: Number(rating) >= 3,
     });
 
-    complaint.feedbackGiven = true;
+    complaint.citizenFeedbackGiven = true;
     complaint.citizenRating = Number(rating);
     await complaint.save();
 

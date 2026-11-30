@@ -5,7 +5,8 @@ const authorizeRoles = (...allowedRoles) => {
       return next(new Error("Not authorized. Please login first."));
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
+    if (!allowedRoles.includes(req.user.role) ||
+        (req.user.role === "admin" && req.user.isApproved !== true)) {
       res.status(403);
       return next(
         new Error(`Access denied. Required role: ${allowedRoles.join(", ")}`)

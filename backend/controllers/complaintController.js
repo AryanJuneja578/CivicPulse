@@ -1,3 +1,4 @@
+const { getDepartmentScope, canManageComplaint, canReadComplaint } = require("../utils/complaintAccess");
 const Complaint = require("../models/Complaint");
 const Department = require("../models/Department");
 const StatusTimeline = require("../models/StatusTimeline");
@@ -27,6 +28,13 @@ const createComplaint = async (req, res, next) => {
       throw new Error("Title, description and address are required.");
     }
 
+    const validCoordinate = (value, limit) =>
+      (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) &&
+      Number.isFinite(Number(value)) && Math.abs(Number(value)) <= limit;
+    if (!validCoordinate(location.lat, 90) || !validCoordinate(location.lng, 180)) {
+      return res.status(400).json({ message: "Enter valid latitude and longitude or use your current location." });
+    }
+
     const categoryPrediction = await predictCategory({ title, description });
     const userSelectedCategory = category || null;
     const requestedCategory = userSelectedCategory || categoryPrediction.predictedCategory;
@@ -45,7 +53,7 @@ const createComplaint = async (req, res, next) => {
     });
 
     const departmentName = aiPreview.department;
-    const department = await Department.findOne({ name: departmentName });
+    const department = await Department.findOne({ name: departmentName, isActive: true });
     const triageStatus = userSelectedCategory
       ? "user_selected"
       : categoryPrediction.serviceAvailable
@@ -73,7 +81,7 @@ const createComplaint = async (req, res, next) => {
       assignedDepartmentId: department ? department._id : null,
       imageUrl,
       location,
-      status: COMPLAINT_STATUS.AI_ANALYZED,
+      status: department ? COMPLAINT_STATUS.ASSIGNED : COMPLAINT_STATUS.AI_ANALYZED,
       reportedBy: req.user._id,
       escalationDeadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
     });
@@ -108,8 +116,9 @@ const createComplaint = async (req, res, next) => {
     const duplicateData = await detectAndSaveDuplicate({ complaint });
 
     if (department) {
-      department.activeComplaints += 1;
-      await department.save();
+      await Department.updateOne({ _id: department._id }, { $inc: { activeComplaints: 1 } });
+      await createStatusTimeline({ complaint: complaint._id, status: COMPLAINT_STATUS.ASSIGNED,
+        title: "Assigned to Department", message: "Assigned to " + departmentName, updatedByRole: "system" });
     }
 
     const populatedComplaint = await Complaint.findById(complaint._id)
@@ -202,12 +211,7 @@ const getComplaintById = async (req, res, next) => {
       throw new Error("Complaint not found.");
     }
 
-    const isOwner = complaint.reportedBy._id.toString() === req.user._id.toString();
-    const isAdmin =
-      req.user.role === USER_ROLES.ADMIN;
-    const isDepartmentOfficer = req.user.role === USER_ROLES.DEPARTMENT_OFFICER;
-
-    if (!isOwner && !isAdmin && !isDepartmentOfficer) {
+    if (!(await canReadComplaint(req.user, complaint))) {
       res.status(403);
       throw new Error("Access denied for this complaint.");
     }
@@ -240,6 +244,11 @@ const getComplaintByComplaintId = async (req, res, next) => {
       throw new Error("Complaint not found.");
     }
 
+    if (!(await canReadComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
+    }
+
     const timeline = await StatusTimeline.find({ complaint: complaint._id })
       .populate("updatedBy", "name email role")
       .sort({ createdAt: 1 });
@@ -268,6 +277,11 @@ const updateComplaintStatus = async (req, res, next) => {
     if (!complaint) {
       res.status(404);
       throw new Error("Complaint not found.");
+    }
+
+    if (!(await canManageComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
     }
 
     complaint.status = status;
@@ -349,17 +363,7 @@ const assignDepartment = async (req, res, next) => {
 
 const getDepartmentAssignedComplaints = async (req, res, next) => {
   try {
-    const department = await Department.findOne({
-      email: req.user.email,
-    });
-
-    let query = {};
-
-    if (department) {
-      query.assignedDepartmentId = department._id;
-    } else {
-      query.department = { $regex: req.query.department || "", $options: "i" };
-    }
+    const query = await getDepartmentScope(req.user);
 
     const complaints = await Complaint.find(query)
       .populate("reportedBy", "name email phone")

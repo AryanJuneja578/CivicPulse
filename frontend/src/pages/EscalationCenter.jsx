@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { useEffect, useState } from "react";
 import { AlertTriangle, RefreshCw, ShieldAlert } from "lucide-react";
 import toast from "react-hot-toast";
@@ -26,7 +27,7 @@ const EscalationCenter = () => {
   };
 
   useEffect(() => {
-    fetchEscalations();
+    return schedulePageLoad(fetchEscalations);
   }, []);
 
   const handleRunCheck = async () => {

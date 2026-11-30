@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Save, UserCircle } from "lucide-react";
@@ -59,7 +60,7 @@ const AdminComplaintDetails = () => {
   };
 
   useEffect(() => {
-    fetchData();
+    return schedulePageLoad(fetchData);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 

@@ -79,24 +79,19 @@ const createOTPRecord = async ({
 };
 
 const verifyOTPRecord = async ({ email, otp, purpose, complaintId = "" }) => {
+  if (typeof email !== "string" || typeof complaintId !== "string" ||
+      typeof otp !== "string" || !/^\d{6}$/.test(otp)) return null;
   const cleanEmail = email.toLowerCase().trim();
   const cleanComplaintId = complaintId ? complaintId.trim() : "";
 
-  const record = await OTP.findOne({
+  const record = await OTP.findOneAndUpdate({
     email: cleanEmail,
     otp,
     purpose,
     complaintId: cleanComplaintId,
     isUsed: false,
     expiresAt: { $gt: new Date() },
-  });
-
-  if (!record) {
-    return null;
-  }
-
-  record.isUsed = true;
-  await record.save();
+  }, { $set: { isUsed: true } }, { new: true });
 
   return record;
 };
@@ -106,7 +101,7 @@ const sendForgotPasswordOTP = async (req, res, next) => {
   try {
     const { email } = req.body;
 
-    if (!email) {
+    if (typeof email !== "string" || !email.trim()) {
       res.status(400);
       throw new Error("Email is required.");
     }
@@ -141,7 +136,7 @@ const resetPasswordWithOTP = async (req, res, next) => {
   try {
     const { email, otp, newPassword } = req.body;
 
-    if (!email || !otp || !newPassword) {
+    if (typeof email !== "string" || !email.trim() || !otp || typeof newPassword !== "string" || !newPassword) {
       res.status(400);
       throw new Error("Email, OTP and new password are required.");
     }
@@ -188,7 +183,7 @@ const sendComplaintTrackingOTP = async (req, res, next) => {
   try {
     const { complaintId, email } = req.body;
 
-    if (!complaintId || !email) {
+    if (typeof complaintId !== "string" || !complaintId.trim() || typeof email !== "string" || !email.trim()) {
       res.status(400);
       throw new Error("Complaint ID and email are required.");
     }
@@ -233,7 +228,7 @@ const verifyComplaintTrackingOTP = async (req, res, next) => {
   try {
     const { complaintId, email, otp } = req.body;
 
-    if (!complaintId || !email || !otp) {
+    if (typeof complaintId !== "string" || !complaintId.trim() || typeof email !== "string" || !email.trim() || !otp) {
       res.status(400);
       throw new Error("Complaint ID, email and OTP are required.");
     }

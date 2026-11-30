@@ -120,10 +120,9 @@ const seedDepartments = async () => {
 
     await mongoose.connect(process.env.MONGO_URI);
 
-    await Department.deleteMany({});
-    await RoutingRule.deleteMany({});
-
-    const createdDepartments = await Department.insertMany(departments);
+    const createdDepartments = await Promise.all(departments.map(dept =>
+      Department.findOneAndUpdate({ category: dept.category }, { $setOnInsert: dept }, { new: true, upsert: true })
+    ));
 
     const routingRules = createdDepartments.map((dept) => ({
       category: dept.category,
@@ -134,7 +133,7 @@ const seedDepartments = async () => {
       isActive: true,
     }));
 
-    await RoutingRule.insertMany(routingRules);
+    await Promise.all(routingRules.map(rule => RoutingRule.updateOne({ category: rule.category }, { $setOnInsert: rule }, { upsert: true })));
 
     console.log("✅ 10 Departments seeded successfully");
     console.log("✅ Routing rules seeded successfully");

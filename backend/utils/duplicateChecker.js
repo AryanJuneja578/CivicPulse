@@ -58,7 +58,7 @@ const calculateTextSimilarity = (text1 = "", text2 = "") => {
 };
 
 const hasCoordinates = (location) =>
-  location && Number.isFinite(Number(location.lat)) && Number.isFinite(Number(location.lng));
+  location && location.lat != null && location.lng != null && Number.isFinite(Number(location.lat)) && Number.isFinite(Number(location.lng));
 
 const checkDuplicateComplaint = async ({
   title,

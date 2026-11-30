@@ -12,7 +12,7 @@ const FeedbackForm = ({ complaint, onSuccess }) => {
     return null;
   }
 
-  if (complaint.feedbackGiven) {
+  if (complaint.citizenFeedbackGiven) {
     return (
       <div className="feedback-card">
         <h3>Feedback Already Submitted</h3>

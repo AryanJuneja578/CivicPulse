@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { useEffect, useMemo, useState } from "react";
 import { FileSearch, Search } from "lucide-react";
 import { getMyComplaints } from "../services/complaintService";
@@ -23,7 +24,7 @@ const MyComplaints = () => {
   };
 
   useEffect(() => {
-    fetchComplaints();
+    return schedulePageLoad(fetchComplaints);
   }, []);
 
   const filteredComplaints = useMemo(() => {

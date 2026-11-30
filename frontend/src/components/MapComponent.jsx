@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme } from "../hooks/useTheme";
 
 const getMarkerColor = (markerColor) => {
   if (markerColor === "red") return "#ef4444";
@@ -15,6 +15,7 @@ const MapComponent = ({ markers = [] }) => {
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRefs = useRef([]);
+  const initialDark = useRef(isDark);
 
   useEffect(() => {
     const token = import.meta.env.VITE_MAPBOX_TOKEN;
@@ -25,7 +26,7 @@ const MapComponent = ({ markers = [] }) => {
 
     mapRef.current = new mapboxgl.Map({
       container: mapContainerRef.current,
-      style: isDark
+      style: initialDark.current
         ? "mapbox://styles/mapbox/dark-v11"
         : "mapbox://styles/mapbox/streets-v12",
       center: [88.3639, 22.5726],
@@ -67,21 +68,24 @@ const MapComponent = ({ markers = [] }) => {
       markerElement.className = "custom-map-marker";
       markerElement.style.backgroundColor = getMarkerColor(marker.markerColor);
 
-      const popupHtml = `
-        <div class="map-popup">
-          <h3>${marker.title}</h3>
-          <p><b>ID:</b> ${marker.complaintId}</p>
-          <p><b>Status:</b> ${marker.status}</p>
-          <p><b>Urgency:</b> ${marker.urgency}</p>
-          <p><b>AI Score:</b> ${marker.aiScore}/100</p>
-          <p><b>Department:</b> ${marker.department}</p>
-          <p><b>Address:</b> ${marker.location?.address || "N/A"}</p>
-        </div>
-      `;
+      const popup = document.createElement("div");
+      popup.className = "map-popup";
+      const heading = document.createElement("h3");
+      heading.textContent = marker.title;
+      popup.append(heading);
+      for (const [label, value] of Object.entries({
+        ID: marker.complaintId, Status: marker.status, Urgency: marker.urgency,
+        "AI Score": marker.aiScore + "/100", Department: marker.department,
+        Address: marker.location?.address || "N/A",
+      })) {
+        const row = document.createElement("p");
+        row.textContent = label + ": " + value;
+        popup.append(row);
+      }
 
       const mapMarker = new mapboxgl.Marker(markerElement)
         .setLngLat([marker.location.lng, marker.location.lat])
-        .setPopup(new mapboxgl.Popup({ offset: 18 }).setHTML(popupHtml))
+        .setPopup(new mapboxgl.Popup({ offset: 18 }).setDOMContent(popup))
         .addTo(mapRef.current);
 
       markerRefs.current.push(mapMarker);

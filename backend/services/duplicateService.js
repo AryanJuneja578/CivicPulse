@@ -28,7 +28,7 @@ const detectAndSaveDuplicate = async ({ complaint }) => {
     return {
       isDuplicate: false,
       duplicateReport: null,
-      duplicateResult: { ...duplicateResult, matches: safeMatches },
+      duplicateResult: { ...duplicateResult, originalComplaint: safeMatches[0] ? { complaintId: safeMatches[0].complaintId } : null, matches: safeMatches },
     };
   }
 
@@ -55,7 +55,7 @@ const detectAndSaveDuplicate = async ({ complaint }) => {
     isDuplicate: true,
     duplicateReport: reports[0] || null,
     duplicateReports: reports,
-    duplicateResult: { ...duplicateResult, matches: safeMatches },
+    duplicateResult: { ...duplicateResult, originalComplaint: safeMatches[0] ? { complaintId: safeMatches[0].complaintId } : null, matches: safeMatches },
   };
 };
 
@@ -77,6 +77,7 @@ const checkDuplicateOnly = async ({
   });
   return {
     ...result,
+    originalComplaint: result.originalComplaint ? { complaintId: result.originalComplaint.complaintId } : null,
     matches: (result.matches || []).map(serializeMatch),
   };
 };

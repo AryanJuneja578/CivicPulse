@@ -36,6 +36,11 @@ const protect = async (req, res, next) => {
       throw new Error("Your account has been deactivated.");
     }
 
+    if (user.role === "admin" && user.isApproved !== true) {
+      res.status(403);
+      throw new Error("Your admin account requires approval.");
+    }
+
     req.user = user;
     next();
   } catch (error) {

@@ -34,11 +34,11 @@ const registerUser = async (req, res, next) => {
       throw new Error("Password must be at least 6 characters.");
     }
 
-    const allowedRegisterRoles = ["citizen", "department_officer", "admin"];
+    const allowedRegisterRoles = ["citizen", "admin"];
 
     if (!allowedRegisterRoles.includes(role)) {
       res.status(400);
-      throw new Error("Invalid account type.");
+      throw new Error("Register as a citizen or request admin access. Officer roles must be assigned by an admin.");
     }
 
     const userExists = await User.findOne({ email });
@@ -72,6 +72,14 @@ const registerUser = async (req, res, next) => {
         : "Approved",
       isActive: true,
     });
+
+    if (user.role === "admin" && !user.isApproved) {
+      return res.status(201).json({
+        success: true,
+        message: "Admin request submitted. Approval is required before signing in.",
+        user: user.getPublicProfile(),
+      });
+    }
 
     return sendAuthResponse(res, 201, user);
   } catch (error) {

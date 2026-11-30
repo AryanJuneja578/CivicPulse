@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, MapPinned, RefreshCw, Search } from "lucide-react";
 import { getPublicHeatmapData } from "../services/heatmapService";
@@ -29,7 +30,7 @@ const MapView = () => {
   };
 
   useEffect(() => {
-    fetchHeatmap();
+    return schedulePageLoad(fetchHeatmap);
   }, []);
 
   const filteredMarkers = useMemo(() => {

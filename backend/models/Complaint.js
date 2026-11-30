@@ -241,6 +241,11 @@ const complaintSchema = new mongoose.Schema(
       default: "",
     },
 
+    resolvedAt: Date,
+    escalatedAt: Date,
+    isEscalated: { type: Boolean, default: false },
+    citizenRating: { type: Number, min: 1, max: 5 },
+
     resolutionNote: {
       type: String,
       default: "",

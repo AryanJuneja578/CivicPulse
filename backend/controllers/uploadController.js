@@ -1,17 +1,4 @@
-const cloudinary = require("../config/cloudinary");
-
-const uploadImageToCloudinary = async (file, folder) => {
-  const base64Image = `data:${file.mimetype};base64,${file.buffer.toString(
-    "base64"
-  )}`;
-
-  const result = await cloudinary.uploader.upload(base64Image, {
-    folder,
-    resource_type: "image",
-  });
-
-  return result;
-};
+const { uploadEvidence } = require("../services/evidenceStorage");
 
 const uploadImage = async (req, res, next) => {
   try {
@@ -20,7 +7,7 @@ const uploadImage = async (req, res, next) => {
       throw new Error("No image file uploaded.");
     }
 
-    const result = await uploadImageToCloudinary(
+    const result = await uploadEvidence(
       req.file,
       "civicpulse/complaints"
     );
@@ -43,7 +30,7 @@ const uploadProfileImage = async (req, res, next) => {
       throw new Error("No profile image uploaded.");
     }
 
-    const result = await uploadImageToCloudinary(
+    const result = await uploadEvidence(
       req.file,
       "civicpulse/profile-images"
     );

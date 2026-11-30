@@ -2,11 +2,15 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 
+if (!process.env.JWT_SECRET?.trim() || process.env.JWT_SECRET === "fallback_secret") {
+  throw new Error("JWT_SECRET must be configured with a private signing secret.");
+}
+
 const env = {
   PORT: process.env.PORT || 8080,
   NODE_ENV: process.env.NODE_ENV || "development",
   MONGO_URI: process.env.MONGO_URI,
-  JWT_SECRET: process.env.JWT_SECRET || "fallback_secret",
+  JWT_SECRET: process.env.JWT_SECRET,
   JWT_EXPIRE: process.env.JWT_EXPIRE || "7d",
   CLIENT_URL: process.env.CLIENT_URL || "http://localhost:5173",
   ML_SERVICE_URL: process.env.ML_SERVICE_URL || "http://127.0.0.1:8001",

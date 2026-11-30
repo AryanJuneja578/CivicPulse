@@ -1,52 +1,16 @@
+const { getDepartmentScope, canManageComplaint } = require("../utils/complaintAccess");
 const Complaint = require("../models/Complaint");
-const Department = require("../models/Department");
 const StatusTimeline = require("../models/StatusTimeline");
 const ResolutionProof = require("../models/ResolutionProof");
-const cloudinary = require("../config/cloudinary");
+const { uploadEvidence } = require("../services/evidenceStorage");
 const { createStatusTimeline } = require("../utils/statusTimeline");
 
-const uploadBufferToCloudinary = async (file, folder) => {
-  const base64Image = `data:${file.mimetype};base64,${file.buffer.toString(
-    "base64"
-  )}`;
-
-  return cloudinary.uploader.upload(base64Image, {
-    folder,
-    resource_type: "image",
-  });
-};
-
-const getOfficerDepartmentNames = async (user) => {
-  const departments = await Department.find({
-    $or: [
-      { email: user.email },
-      { officerEmail: user.email },
-      { officerName: user.name },
-    ],
-  });
-
-  if (departments.length === 0) {
-    return [];
-  }
-
-  return departments.map((department) => department.name);
-};
 
 const getAssignedComplaints = async (req, res, next) => {
   try {
     const { status, urgency, search } = req.query;
 
-    const officerDepartments = await getOfficerDepartmentNames(req.user);
-
-    const query = {};
-
-    if (officerDepartments.length > 0) {
-      query.department = { $in: officerDepartments };
-    } else if (req.user.department) {
-      query.department = req.user.department;
-    } else {
-      query.department = { $exists: true };
-    }
+    const query = await getDepartmentScope(req.user);
 
     if (status) query.status = status;
     if (urgency) query.urgency = urgency;
@@ -84,6 +48,11 @@ const getAssignedComplaintDetails = async (req, res, next) => {
     if (!complaint) {
       res.status(404);
       throw new Error("Complaint not found.");
+    }
+
+    if (!(await canManageComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
     }
 
     const timeline = await StatusTimeline.find({
@@ -133,6 +102,11 @@ const updateDepartmentComplaintStatus = async (req, res, next) => {
       throw new Error("Complaint not found.");
     }
 
+    if (!(await canManageComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
+    }
+
     const oldStatus = complaint.status;
     complaint.status = status;
 
@@ -142,6 +116,7 @@ const updateDepartmentComplaintStatus = async (req, res, next) => {
 
     if (status === "Resolved") {
       complaint.resolvedAt = new Date();
+      complaint.resolutionNote = workRemark || complaint.departmentRemark;
     }
 
     await complaint.save();
@@ -188,7 +163,12 @@ const uploadResolutionProof = async (req, res, next) => {
       throw new Error("Complaint not found.");
     }
 
-    const result = await uploadBufferToCloudinary(
+    if (!(await canManageComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
+    }
+
+    const result = await uploadEvidence(
       req.file,
       "civicpulse/resolution-proofs"
     );
@@ -209,11 +189,13 @@ const uploadResolutionProof = async (req, res, next) => {
 
     if (proofType === "before") {
       proof.beforeImageUrl = result.secure_url;
+      complaint.beforeImage = result.secure_url;
       proof.proofStatus = "Before Uploaded";
     }
 
     if (proofType === "after") {
       proof.afterImageUrl = result.secure_url;
+      complaint.afterImage = result.secure_url;
       proof.proofStatus = proof.beforeImageUrl ? "Completed" : "After Uploaded";
     }
 
@@ -251,13 +233,7 @@ const uploadResolutionProof = async (req, res, next) => {
 
 const getDepartmentPerformance = async (req, res, next) => {
   try {
-    const officerDepartments = await getOfficerDepartmentNames(req.user);
-
-    const query = {};
-
-    if (officerDepartments.length > 0) {
-      query.department = { $in: officerDepartments };
-    }
+    const query = await getDepartmentScope(req.user);
 
     const [
       assigned,
