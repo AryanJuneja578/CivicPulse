@@ -20,12 +20,14 @@ const env = {
   ),
   DUPLICATE_RADIUS_METERS: Number(process.env.DUPLICATE_RADIUS_METERS || 200),
   DUPLICATE_TIME_WINDOW_DAYS: Number(
-    process.env.DUPLICATE_TIME_WINDOW_DAYS || 45
+    process.env.DUPLICATE_TIME_WINDOW_DAYS || 60
   ),
   DUPLICATE_MIN_TEXT_SIMILARITY: Number(
     process.env.DUPLICATE_MIN_TEXT_SIMILARITY || 0.35
   ),
   DUPLICATE_MAX_MATCHES: Number(process.env.DUPLICATE_MAX_MATCHES || 5),
 };
+
+if (!env.JWT_SECRET?.trim()) throw new Error("Set JWT_SECRET before starting the backend.");
 
 module.exports = env;

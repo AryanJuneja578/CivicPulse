@@ -5,15 +5,12 @@ import { getPublicHeatmapData } from "../services/heatmapService";
 import MapComponent from "../components/MapComponent";
 import HeatmapLegend from "../components/HeatmapLegend";
 import Loader from "../components/Loader";
-import StatusBadge from "../components/StatusBadge";
-import UrgencyBadge from "../components/UrgencyBadge";
 
 const MapView = () => {
   const [zones, setZones] = useState([]);
   const [markers, setMarkers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState("");
-  const [urgencyFilter, setUrgencyFilter] = useState("");
 
   const fetchHeatmap = async () => {
     setLoading(true);
@@ -35,16 +32,9 @@ const MapView = () => {
 
   const filteredMarkers = useMemo(() => {
     return markers.filter((marker) => {
-      const text = `${marker.title} ${marker.category} ${marker.status} ${marker.department} ${marker.location?.address}`.toLowerCase();
-
-      const matchesKeyword = text.includes(keyword.toLowerCase());
-      const matchesUrgency = urgencyFilter
-        ? marker.urgency === urgencyFilter
-        : true;
-
-      return matchesKeyword && matchesUrgency;
+      return marker.title.toLowerCase().includes(keyword.toLowerCase());
     });
-  }, [markers, keyword, urgencyFilter]);
+  }, [markers, keyword]);
 
   const redZones = zones.filter((zone) => zone.heatLevel === "Red").length;
   const yellowZones = zones.filter((zone) => zone.heatLevel === "Yellow").length;
@@ -61,7 +51,7 @@ const MapView = () => {
           <span>Public Civic Heatmap</span>
           <h1>Live Civic Issue Map</h1>
           <p>
-            Explore complaint hotspots, urgency markers, and area-wise civic
+            Explore complaint hotspots, report counts, and area-wise civic
             issue zones.
           </p>
         </div>
@@ -99,22 +89,13 @@ const MapView = () => {
           <Search size={18} />
           <input
             type="text"
-            placeholder="Search by title, category, area..."
+            placeholder="Search map areas"
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
           />
         </div>
 
-        <select
-          value={urgencyFilter}
-          onChange={(event) => setUrgencyFilter(event.target.value)}
-        >
-          <option value="">All Urgency</option>
-          <option value="Low">Low</option>
-          <option value="Medium">Medium</option>
-          <option value="High">High</option>
-          <option value="Critical">Critical</option>
-        </select>
+
       </section>
 
       <section className="map-layout">
@@ -156,7 +137,7 @@ const MapView = () => {
       <section className="marker-list-section">
         <h2>
           <MapPinned size={24} />
-          Complaint Markers
+          Reporting areas
         </h2>
 
         {filteredMarkers.length === 0 ? (
@@ -165,16 +146,8 @@ const MapView = () => {
           <div className="marker-list-grid">
             {filteredMarkers.slice(0, 12).map((marker) => (
               <div className="marker-card" key={marker.id}>
-                <span className="complaint-id">{marker.complaintId}</span>
                 <h3>{marker.title}</h3>
-
-                <div className="marker-badges">
-                  <UrgencyBadge urgency={marker.urgency} />
-                  <StatusBadge status={marker.status} />
-                </div>
-
-                <p>{marker.location?.address}</p>
-                <small>{marker.department}</small>
+                <p>{marker.count} reports</p>
               </div>
             ))}
           </div>

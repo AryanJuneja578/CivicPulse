@@ -1,16 +1,12 @@
-const Department = require("../models/Department");
+const { complaintScope, staffApproved } = require("../services/access");
 
 const isApprovedAdmin = (user) =>
-  user?.role === "admin" && user.isApproved === true;
+  user?.role === "admin" && staffApproved(user);
 
 const getDepartmentScope = async (user) => {
   if (isApprovedAdmin(user)) return {};
-  if (user?.role !== "department_officer" || !user.email) {
-    return { assignedDepartmentId: { $in: [] } };
-  }
-  // Department email is assigned by an admin; a user-editable name is not identity.
-  const departments = await Department.find({ email: user.email, isActive: true });
-  return { assignedDepartmentId: { $in: departments.map(({ _id }) => _id) } };
+  if (user?.role !== "department_officer" || !staffApproved(user)) return { assignedDepartmentId: { $in: [] } };
+  return complaintScope(user);
 };
 
 const canManageComplaint = async (user, complaint) => {

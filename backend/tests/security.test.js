@@ -21,8 +21,8 @@ const { adminOnly } = require("../middleware/adminMiddleware");
 const access = require("../utils/complaintAccess");
 
 const citizen = { _id: "507f1f77bcf86cd799439011", role: "citizen" };
-const officer = { _id: "507f1f77bcf86cd799439012", role: "department_officer", email: "officer@example.invalid" };
-const admin = { _id: "507f1f77bcf86cd799439013", role: "admin", isApproved: true };
+const officer = { _id: "507f1f77bcf86cd799439012", role: "department_officer", approvalStatus: "Approved", approvedBy: "admin", isApproved: true, email: "officer@example.invalid" };
+const admin = { _id: "507f1f77bcf86cd799439013", role: "admin", isApproved: true, approvalStatus: "Approved" };
 const departmentId = "507f1f77bcf86cd799439014";
 const fixture = () => ({
   _id: "507f1f77bcf86cd799439015", complaintId: "CFX-2026-123456789",
@@ -57,7 +57,7 @@ test("valid password reset consumes a scoped OTP atomically and rejects reuse", 
   let used = false;
   t.mock.method(OTP, "findOneAndUpdate", async (filter, update, options) => {
     assert.equal(filter.email, "a@example.invalid");
-    assert.equal(filter.otp, "123456");
+    assert.match(filter.otp, /^[a-f0-9]{64}$/);
     assert.equal(filter.purpose, "FORGOT_PASSWORD");
     assert.equal(filter.complaintId, "");
     assert.equal(filter.isUsed, false);
@@ -78,17 +78,17 @@ test("valid password reset consumes a scoped OTP atomically and rejects reuse", 
   assert.equal(saves, 1);
 });
 
-test("pending admin registration returns no token; public officer registration fails", async (t) => {
+test("pending admin registration returns no token; public officer registration requires approval", async (t) => {
   t.mock.method(User, "findOne", async () => null);
   t.mock.method(User, "countDocuments", async () => 1);
   const create = t.mock.method(User, "create", async (data) => ({ ...data, getPublicProfile: () => data }));
   const body = { name: "Applicant", email: "applicant@example.invalid", password: "password", role: "admin" };
   const res = await invoke(auth.registerUser, { body });
-  assert.equal(res.statusCode, 201);
+  assert.equal(res.statusCode, 202);
   assert.equal(res.body.user.isApproved, false);
   assert.equal(res.body.token, undefined);
-  assert.equal((await invoke(auth.registerUser, { body: { ...body, role: "department_officer" } })).statusCode, 400);
-  assert.equal(create.mock.callCount(), 1);
+  assert.equal((await invoke(auth.registerUser, { body: { ...body, role: "department_officer" } })).statusCode, 202);
+  assert.equal(create.mock.callCount(), 2);
 });
 
 test("old tokens and both admin guards reject pending or rejected admins", async (t) => {
@@ -109,15 +109,10 @@ test("old tokens and both admin guards reject pending or rejected admins", async
   }
 });
 
-test("department scope uses active email assignments, never display names", async (t) => {
-  let departments = [];
-  t.mock.method(Department, "find", async (filter) => {
-    assert.deepEqual(filter, { email: officer.email, isActive: true });
-    return departments;
-  });
-  assert.deepEqual(await access.getDepartmentScope(officer), { assignedDepartmentId: { $in: [] } });
+test("department scope requires explicit approved department assignments", async () => {
+  const officer = { role:"department_officer", isApproved:true, approvalStatus:"Approved", approvedBy:admin._id };
   assert.equal(await access.canManageComplaint(officer, fixture()), false);
-  departments = [{ _id: departmentId }];
+  officer.departmentIds = [departmentId];
   assert.equal(await access.canManageComplaint(officer, fixture()), true);
   assert.equal(await access.canManageComplaint(officer, { ...fixture(), assignedDepartmentId: admin._id }), false);
   assert.deepEqual(await access.getDepartmentScope(admin), {});
@@ -145,7 +140,7 @@ test("tracking and detail endpoints deny unrelated users but allow owners and as
     const denied = await invoke(handler, { user: { ...citizen, _id: "unrelated" } });
     assert.equal(denied.statusCode, 403);
     assert.equal(denied.body, undefined);
-    for (const user of [citizen, officer, admin]) {
+    for (const user of [citizen, { ...officer, departmentIds:[departmentId] }, admin]) {
       const res = await invoke(handler, { user });
       assert.equal(res.error, undefined);
       assert.equal(res.body.complaint.complaintId, fixture().complaintId);
@@ -157,7 +152,7 @@ test("cross-department detail, status and proof requests fail before writes", as
   const complaint = fixture();
   let saves = 0;
   complaint.save = async () => { saves++; };
-  t.mock.method(Complaint, "findById", () => query(complaint));
+  t.mock.method(Complaint, "findOne", () => query(complaint));
   t.mock.method(Department, "find", async () => []);
   for (const handler of [panel.getAssignedComplaintDetails, panel.updateDepartmentComplaintStatus,
     panel.uploadResolutionProof, complaints.updateComplaintStatus]) {
@@ -171,11 +166,11 @@ test("cross-department detail, status and proof requests fail before writes", as
 
 test("assigned officers can update status through both handlers", async (t) => {
   const complaint = fixture();
-  t.mock.method(Complaint, "findById", () => query(complaint));
+  t.mock.method(Complaint, "findOne", () => query(complaint));
   t.mock.method(Department, "find", async () => [{ _id: departmentId }]);
   const timeline = t.mock.method(Timeline, "create", async (data) => data);
   for (const handler of [panel.updateDepartmentComplaintStatus, complaints.updateComplaintStatus]) {
-    const res = await invoke(handler, { user: officer, body: { status: "In Progress" } });
+    const res = await invoke(handler, { body: { status: "In Progress" }, user: { ...officer, departmentIds:[departmentId] } });
     assert.equal(res.error, undefined);
     assert.equal(res.body.complaint.status, "In Progress");
   }

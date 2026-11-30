@@ -1,3 +1,4 @@
+const limits = require("../middleware/rateLimitMiddleware");
 const express = require("express");
 
 const {
@@ -20,8 +21,8 @@ router.get("/test", (req, res) => {
   });
 });
 
-router.post("/register", registerUser);
-router.post("/login", loginUser);
+router.post("/register", limits.loginLimit, registerUser);
+router.post("/login", limits.loginLimit, loginUser);
 router.post("/logout", logoutUser);
 
 router.get("/me", protect, getMe);

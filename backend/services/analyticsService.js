@@ -4,7 +4,7 @@ const Department = require("../models/Department");
 const DuplicateReport = require("../models/DuplicateReport");
 const PriorityScore = require("../models/PriorityScore");
 
-const getSummaryStats = async () => {
+const getSummaryStats = async (scope = {}) => {
   const [
     totalComplaints,
     totalUsers,
@@ -16,15 +16,15 @@ const getSummaryStats = async () => {
     resolvedComplaints,
     escalatedComplaints,
   ] = await Promise.all([
-    Complaint.countDocuments(),
-    User.countDocuments(),
-    Department.countDocuments(),
-    DuplicateReport.countDocuments(),
-    Complaint.countDocuments({ urgency: { $in: ["High", "Critical"] } }),
-    Complaint.countDocuments({ status: { $in: ["Submitted", "AI Analyzed", "Duplicate Checked", "Assigned to Department"] } }),
-    Complaint.countDocuments({ status: "In Progress" }),
-    Complaint.countDocuments({ status: { $in: ["Resolved", "Citizen Verified", "Closed"] } }),
-    Complaint.countDocuments({ status: "Escalated" }),
+    Complaint.countDocuments(scope),
+    scope.assignedDepartmentId ? undefined : User.countDocuments(),
+    scope.assignedDepartmentId ? scope.assignedDepartmentId.$in.length : Department.countDocuments(),
+    scope.assignedDepartmentId ? undefined : DuplicateReport.countDocuments(),
+    Complaint.countDocuments({ ...scope, urgency: { $in: ["High", "Critical"] } }),
+    Complaint.countDocuments({ ...scope, status: { $in: ["Submitted", "AI Analyzed", "Duplicate Checked", "Assigned to Department"] } }),
+    Complaint.countDocuments({ ...scope, status: "In Progress" }),
+    Complaint.countDocuments({ ...scope, status: { $in: ["Resolved", "Citizen Verified", "Closed"] } }),
+    Complaint.countDocuments({ ...scope, status: "Escalated" }),
   ]);
 
   const resolutionRate =
@@ -46,8 +46,9 @@ const getSummaryStats = async () => {
   };
 };
 
-const groupCountByField = async (fieldName) => {
+const groupCountByField = async (fieldName, scope) => {
   return Complaint.aggregate([
+    { $match: scope },
     {
       $group: {
         _id: `$${fieldName}`,
@@ -62,24 +63,25 @@ const groupCountByField = async (fieldName) => {
   ]);
 };
 
-const getCategoryWiseStats = async () => {
-  return groupCountByField("category");
+const getCategoryWiseStats = async (scope = {}) => {
+  return groupCountByField("category", scope);
 };
 
-const getStatusWiseStats = async () => {
-  return groupCountByField("status");
+const getStatusWiseStats = async (scope = {}) => {
+  return groupCountByField("status", scope);
 };
 
-const getUrgencyWiseStats = async () => {
-  return groupCountByField("urgency");
+const getUrgencyWiseStats = async (scope = {}) => {
+  return groupCountByField("urgency", scope);
 };
 
-const getDepartmentWiseStats = async () => {
-  return groupCountByField("department");
+const getDepartmentWiseStats = async (scope = {}) => {
+  return groupCountByField("department", scope);
 };
 
-const getAreaWiseStats = async () => {
+const getAreaWiseStats = async (scope = {}) => {
   return Complaint.aggregate([
+    { $match: scope },
     {
       $group: {
         _id: {
@@ -107,21 +109,22 @@ const getAreaWiseStats = async () => {
   ]);
 };
 
-const getRecentComplaints = async (limit = 10) => {
-  return Complaint.find({})
+const getRecentComplaints = async (limit = 10, scope = {}) => {
+  return Complaint.find(scope)
     .populate("reportedBy", "name email phone")
     .populate("assignedDepartmentId", "name category officerName")
     .sort({ createdAt: -1 })
     .limit(Number(limit));
 };
 
-const getPriorityScoreStats = async () => {
-  const result = await PriorityScore.aggregate([
+const getPriorityScoreStats = async (scope = {}) => {
+  const result = await Complaint.aggregate([
+    { $match: scope },
     {
       $group: {
-        _id: "$urgencyLevel",
+        _id: "$urgency",
         count: { $sum: 1 },
-        averageScore: { $avg: "$score" },
+        averageScore: { $avg: "$aiScore" },
       },
     },
     {

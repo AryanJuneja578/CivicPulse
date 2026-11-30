@@ -23,7 +23,7 @@ async function main() {
       server.once("error", reject);
       server.once("exit", () => reject(new Error("Test server exited before listening")));
       server.stdout.on("data", chunk => {
-        if (chunk.toString().includes("server running on port")) resolve();
+        if (chunk.toString().includes("listening on port")) resolve();
       });
     });
     const base = "http://127.0.0.1:" + port + "/api";
@@ -44,12 +44,17 @@ async function main() {
       assert.equal(res.status, status, method + " " + route + ": " + (data.message || res.status));
       return data;
     }
-    const register = (email, role) => call("/auth/register", "POST", { name: "Demo", password: randomUUID(), email, role }, null, 201);
-    const admin = await register("admin@example.invalid", "admin");
+    const password = randomUUID();
+    const register = (email, role) => call("/auth/register", "POST", { name: "Demo", password, email, role }, null, role === "citizen" ? 201 : 202);
+    await register("admin@example.invalid", "admin");
+    await mongoose.connection.collection("users").updateOne({email:"admin@example.invalid"}, {$set:{isApproved:true,approvalStatus:"Approved"}});
+    const admin = await call("/auth/login","POST",{email:"admin@example.invalid",password});
     const resident = await register("citizen@example.invalid", "citizen");
     const outsider = await register("other@example.invalid", "citizen");
-    const officer = await register("road@civicpulse.ai", "citizen");
-    await call("/admin-panel/users/" + officer.user._id, "PUT", { role: "department_officer" }, admin.token);
+    const officer = await register("road@civicpulse.ai", "department_officer");
+    const road = await mongoose.connection.collection("departments").findOne({category:"road"});
+    await call("/admin-panel/users/" + officer.user._id, "PUT", { approvalStatus: "Approved", departmentIds:[road._id] }, admin.token);
+    officer.token = (await call("/auth/login","POST",{email:"road@civicpulse.ai",password})).token;
     const bytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a56kAAAAASUVORK5CYII=", "base64");
     function photo() {
       const form = new FormData();
@@ -63,9 +68,9 @@ async function main() {
       subcategory: "road_potholes", location: { address: "Demo street", lat: 28.6, lng: 77.2 }, imageUrl: image.imageUrl
     }, resident.token, 201);
     assert.equal(complaint.status, "Assigned to Department");
-    await call("/complaints/" + complaint._id, "GET", undefined, outsider.token, 403);
+    await call("/complaints/" + complaint._id, "GET", undefined, outsider.token, 404);
     await call("/priority/" + complaint._id, "GET", undefined, outsider.token, 404);
-    await call("/duplicates/" + complaint._id, "GET", undefined, outsider.token, 404);
+    await call("/duplicates/" + complaint._id, "GET", undefined, outsider.token, 403);
     const route = "/department-panel/complaints/" + complaint._id;
     assert.equal((await call("/department-panel/complaints", "GET", undefined, officer.token)).complaints[0]._id, complaint._id);
     await call(route + "/status", "PUT", { status: "In Progress" }, officer.token);

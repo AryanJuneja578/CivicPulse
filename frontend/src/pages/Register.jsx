@@ -8,7 +8,7 @@ import { getDashboardPathByRole, USER_ROLES } from "../utils/rolePermissions";
 import { uploadProfileImage } from "../services/uploadService";
 
 const Register = () => {
-  const { register, refreshProfile, logout } = useAuth();
+  const { register, refreshProfile } = useAuth();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -99,26 +99,15 @@ const Register = () => {
     try {
       const registeredUser = await register(formData, { silent: true });
 
-      // ✅ Admin registration pending approval
-      if (
-        registeredUser.role === USER_ROLES.ADMIN &&
-        !registeredUser.isApproved
-      ) {
-        await logout({ silent: true });
-
-        toast.success(
-          "Admin request submitted. Please wait for an existing Admin approval."
-        );
-
-        navigate("/admin-login", { replace: true });
+      if (!registeredUser.isApproved) {
+        toast.success("Staff request submitted for approval.");
+        navigate("/login", { replace: true });
         return;
       }
-
       if (profileImage) {
         await uploadProfileImage(profileImage);
         await refreshProfile();
       }
-
       toast.success("Account created successfully");
       navigate(getDashboardPathByRole(registeredUser.role), { replace: true });
     } catch (err) {
@@ -244,6 +233,7 @@ const Register = () => {
             Account Type
             <select name="role" value={formData.role} onChange={handleChange}>
               <option value={USER_ROLES.CITIZEN}>Citizen</option>
+              <option value={USER_ROLES.DEPARTMENT_OFFICER}>Department officer (approval required)</option>
               <option value={USER_ROLES.ADMIN}>
                 Admin Request
               </option>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -89,6 +89,7 @@ const ReportIssue = () => {
   const [photoRevision, setPhotoRevision] = useState(0);
   useEffect(() => () => { if (previewImage) URL.revokeObjectURL(previewImage); }, [previewImage]);
   const [analysis, setAnalysis] = useState(null);
+  const attempt = useRef(null);
   const [duplicate, setDuplicate] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -236,10 +237,16 @@ const ReportIssue = () => {
     try {
       let finalImageUrl = formData.imageUrl;
 
-      if (selectedImage) {
+      const signature = JSON.stringify(formData);
+      if (attempt.current?.signature !== signature || attempt.current?.file !== selectedImage) {
+        attempt.current = { signature, file: selectedImage, key: crypto.randomUUID() };
+      }
+      if (attempt.current.imageUrl) finalImageUrl = attempt.current.imageUrl;
+      if (selectedImage && !attempt.current.imageUrl) {
         toast.loading("Uploading image...", { id: "image-upload" });
         const uploadData = await uploadComplaintImage(selectedImage);
         finalImageUrl = uploadData.imageUrl;
+        attempt.current.imageUrl = finalImageUrl;
         toast.success("Image uploaded", { id: "image-upload" });
       }
 
@@ -258,7 +265,7 @@ const ReportIssue = () => {
         },
       };
 
-      const data = await createComplaint(payload);
+      const data = await createComplaint(payload, attempt.current.key);
 
       setAnalysis({
         category: data.complaint.topLevelCategory || data.complaint.category,

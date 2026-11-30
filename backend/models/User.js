@@ -53,6 +53,8 @@ const userSchema = new mongoose.Schema(
       default: "",
     },
 
+    departmentIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Department" }],
+
     trustScore: {
       type: Number,
       default: 50,
@@ -74,7 +76,7 @@ const userSchema = new mongoose.Schema(
     isApproved: {
       type: Boolean,
       default: function () {
-        return this.role !== "admin";
+        return this.role === "citizen";
       },
     },
 
@@ -82,7 +84,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["Pending", "Approved", "Rejected"],
       default: function () {
-        return this.role === "admin" ? "Pending" : "Approved";
+        return this.role === "citizen" ? "Approved" : "Pending";
       },
     },
 

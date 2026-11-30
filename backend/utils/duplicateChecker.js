@@ -57,8 +57,9 @@ const calculateTextSimilarity = (text1 = "", text2 = "") => {
   };
 };
 
-const hasCoordinates = (location) =>
-  location && location.lat != null && location.lng != null && Number.isFinite(Number(location.lat)) && Number.isFinite(Number(location.lng));
+const hasCoordinates = (location) => location &&
+  Number.isFinite(location.lat) && Math.abs(location.lat) <= 90 &&
+  Number.isFinite(location.lng) && Math.abs(location.lng) <= 180;
 
 const checkDuplicateComplaint = async ({
   title,
@@ -82,7 +83,7 @@ const checkDuplicateComplaint = async ({
     };
   }
 
-  const taxonomy = normalizeTaxonomySelection({ category, subcategory: subcategory || "" });
+  const taxonomy = normalizeTaxonomySelection({ category: topLevelCategory || category, subcategory: subcategory || "" });
 
   const createdAfter = new Date(
     Date.now() - env.DUPLICATE_TIME_WINDOW_DAYS * 24 * 60 * 60 * 1000
@@ -91,7 +92,6 @@ const checkDuplicateComplaint = async ({
     $or: [
       {
         topLevelCategory: taxonomy.topLevelCategory,
-        subcategory: taxonomy.subcategory,
       },
       {
         topLevelCategory: { $exists: false },
@@ -110,6 +110,7 @@ const checkDuplicateComplaint = async ({
   const matches = [];
 
   for (const complaint of possibleComplaints) {
+    if (!hasCoordinates(location) || !hasCoordinates(complaint.location)) continue;
     const textResult = calculateTextSimilarity(
       `${title} ${description}`,
       `${complaint.title} ${complaint.description}`

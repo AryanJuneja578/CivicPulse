@@ -56,7 +56,7 @@ const updateUserByAdmin = async (req, res, next) => {
     }
 
     const nextRole = role || user.role;
-    const willDeactivate = isActive === false;
+    const willDeactivate = isActive === false || isApproved === false || ["Rejected", "Pending"].includes(approvalStatus);
 
     if (nextRole && !["citizen", "department_officer", "admin"].includes(nextRole)) {
       res.status(400);
@@ -77,7 +77,7 @@ const updateUserByAdmin = async (req, res, next) => {
     ) {
       const activeAdminCount = await User.countDocuments({
         role: "admin",
-        isActive: true,
+        isActive: true, isApproved: true, approvalStatus: "Approved",
       });
 
       if (activeAdminCount <= 1) {
@@ -114,6 +114,15 @@ const updateUserByAdmin = async (req, res, next) => {
     if (address !== undefined) user.address = address;
 
     // ✅ Admin approval logic
+    if (req.body.departmentIds !== undefined) {
+      const ids = req.body.departmentIds;
+      if (user.role !== "department_officer" || !Array.isArray(ids) ||
+          await Department.countDocuments({ _id: { $in: ids }, isActive: true }) !== ids.length) {
+        res.status(400);
+        throw new Error("Select valid active departments for this officer.");
+      }
+      user.departmentIds = ids;
+    }
     if (approvalStatus) {
       user.approvalStatus = approvalStatus;
 
@@ -121,7 +130,7 @@ const updateUserByAdmin = async (req, res, next) => {
         user.isApproved = true;
         user.approvedBy = req.user._id;
         user.approvedAt = new Date();
-        user.isActive = true;
+        if (isActive === undefined) user.isActive = true;
       }
 
       if (approvalStatus === "Rejected") {

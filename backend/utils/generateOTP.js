@@ -1,5 +1,2 @@
-const generateOTP = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-};
-
-module.exports = generateOTP;
+const { randomInt } = require("node:crypto");
+module.exports = () => String(randomInt(100000, 1000000));

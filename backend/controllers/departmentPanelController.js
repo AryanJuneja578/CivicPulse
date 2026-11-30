@@ -5,12 +5,13 @@ const ResolutionProof = require("../models/ResolutionProof");
 const { uploadEvidence } = require("../services/evidenceStorage");
 const { createStatusTimeline } = require("../utils/statusTimeline");
 
+const { complaintScope } = require("../services/access");
 
 const getAssignedComplaints = async (req, res, next) => {
   try {
     const { status, urgency, search } = req.query;
 
-    const query = await getDepartmentScope(req.user);
+    const query = complaintScope(req.user);
 
     if (status) query.status = status;
     if (urgency) query.urgency = urgency;
@@ -41,7 +42,7 @@ const getAssignedComplaints = async (req, res, next) => {
 
 const getAssignedComplaintDetails = async (req, res, next) => {
   try {
-    const complaint = await Complaint.findById(req.params.id)
+    const complaint = await Complaint.findOne({ _id: req.params.id, ...complaintScope(req.user) })
       .populate("reportedBy", "name email phone trustScore")
       .populate("assignedDepartmentId", "name category officerName email phone");
 
@@ -95,7 +96,7 @@ const updateDepartmentComplaintStatus = async (req, res, next) => {
       throw new Error("Invalid department status.");
     }
 
-    const complaint = await Complaint.findById(req.params.id);
+    const complaint = await Complaint.findOne({ _id: req.params.id, ...complaintScope(req.user) });
 
     if (!complaint) {
       res.status(404);
@@ -119,6 +120,7 @@ const updateDepartmentComplaintStatus = async (req, res, next) => {
       complaint.resolutionNote = workRemark || complaint.departmentRemark;
     }
 
+    complaint.$where = complaintScope(req.user);
     await complaint.save();
 
     await createStatusTimeline({
@@ -156,7 +158,7 @@ const uploadResolutionProof = async (req, res, next) => {
       throw new Error("Proof type must be before or after.");
     }
 
-    const complaint = await Complaint.findById(req.params.id);
+    const complaint = await Complaint.findOne({ _id: req.params.id, ...complaintScope(req.user) });
 
     if (!complaint) {
       res.status(404);
@@ -205,6 +207,7 @@ const uploadResolutionProof = async (req, res, next) => {
     }
 
     await proof.save();
+    complaint.$where = complaintScope(req.user);
     await complaint.save();
 
     await createStatusTimeline({
@@ -233,7 +236,7 @@ const uploadResolutionProof = async (req, res, next) => {
 
 const getDepartmentPerformance = async (req, res, next) => {
   try {
-    const query = await getDepartmentScope(req.user);
+    const query = complaintScope(req.user);
 
     const [
       assigned,

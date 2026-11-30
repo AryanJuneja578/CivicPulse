@@ -31,6 +31,16 @@ const complaintSchema = new mongoose.Schema(
       index: true,
     },
 
+    submissionKey: { type: String, select: false },
+    submissionHash: { type: String, select: false },
+    intakePending: Boolean,
+    categorySource: String,
+    priorityDeptSource: String,
+    priorityDeptConfidence: Number,
+    triageJob: { type: String, enum: ["pending", "complete", "fallback", "overridden"] },
+    nextTriageAt: Date,
+    triageEventPending: Boolean,
+    triageAttempts: { type: Number, default: 0 },
     title: {
       type: String,
       required: [true, "Complaint title is required"],
@@ -207,7 +217,7 @@ const complaintSchema = new mongoose.Schema(
     },
 
     duplicateMatches: {
-      type: [duplicateMatchSchema],
+      type: [duplicateMatchSchema], select: false,
       default: [],
     },
 
@@ -266,6 +276,10 @@ const complaintSchema = new mongoose.Schema(
   }
 );
 
+complaintSchema.index({ reportedBy: 1, submissionKey: 1 }, {
+  unique: true, partialFilterExpression: { submissionKey: { $type: "string" } },
+});
+complaintSchema.index({ triageJob: 1, nextTriageAt: 1 });
 const Complaint = mongoose.model("Complaint", complaintSchema);
 
 module.exports = Complaint;

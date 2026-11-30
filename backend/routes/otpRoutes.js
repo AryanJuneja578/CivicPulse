@@ -1,3 +1,4 @@
+const limits = require("../middleware/rateLimitMiddleware");
 const express = require("express");
 
 const {
@@ -16,10 +17,10 @@ router.get("/test", (req, res) => {
   });
 });
 
-router.post("/forgot-password", sendForgotPasswordOTP);
-router.post("/reset-password", resetPasswordWithOTP);
+router.post("/forgot-password", limits.sendLimit, sendForgotPasswordOTP);
+router.post("/reset-password", limits.verifyLimit, resetPasswordWithOTP);
 
-router.post("/track-complaint/send", sendComplaintTrackingOTP);
-router.post("/track-complaint/verify", verifyComplaintTrackingOTP);
+router.post("/track-complaint/send", limits.sendLimit, sendComplaintTrackingOTP);
+router.post("/track-complaint/verify", limits.verifyLimit, verifyComplaintTrackingOTP);
 
 module.exports = router;

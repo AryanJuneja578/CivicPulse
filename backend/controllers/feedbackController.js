@@ -1,3 +1,4 @@
+const { complaintIdentifier } = require("../services/access");
 const Complaint = require("../models/Complaint");
 const Feedback = require("../models/Feedback");
 const User = require("../models/User");
@@ -17,10 +18,9 @@ const createFeedback = async (req, res, next) => {
       throw new Error("Complaint ID and rating are required.");
     }
 
-    const cleanId = complaintId.trim();
-    const complaint = await Complaint.findOne(
-      isObjectIdOrHexString(cleanId) ? { _id: cleanId } : { complaintId: cleanId }
-    );
+    const complaint = await Complaint.findOne({
+      ...complaintIdentifier(complaintId.trim()), reportedBy: req.user._id,
+    });
 
     if (!complaint) {
       res.status(404);

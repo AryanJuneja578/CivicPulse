@@ -1,5 +1,6 @@
 const { isObjectIdOrHexString } = require("mongoose");
 const { canReadComplaint } = require("../utils/complaintAccess");
+const { complaintScope, complaintIdentifier } = require("../services/access");
 const DuplicateReport = require("../models/DuplicateReport");
 const Complaint = require("../models/Complaint");
 const { checkDuplicateOnly } = require("../services/duplicateService");
@@ -62,7 +63,9 @@ const getDuplicateReportByComplaint = async (req, res, next) => {
   try {
     const { complaintId } = req.params;
 
-    const complaint = await Complaint.findOne(isObjectIdOrHexString(complaintId) ? { _id: complaintId } : { complaintId });
+    const complaint = await Complaint.findOne({
+      ...complaintIdentifier(complaintId), ...complaintScope(req.user),
+    });
 
     if (!complaint || !(await canReadComplaint(req.user, complaint))) {
       res.status(404);
