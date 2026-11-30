@@ -1,0 +1,389 @@
+{
+  "modelVersion": "civicpulse-category-20261116210724",
+  "selectedModel": "logistic_regression_c2.0",
+  "labels": [
+    "road",
+    "water",
+    "electricity",
+    "drainage",
+    "other"
+  ],
+  "datasetRows": 15189,
+  "datasetType": "real_only",
+  "classDistribution": {
+    "other": 6873,
+    "road": 5279,
+    "electricity": 1699,
+    "drainage": 908,
+    "water": 430
+  },
+  "validationResults": {
+    "logistic_regression_c0.5": {
+      "accuracy": 0.8551678736010533,
+      "precision_macro": 0.7992247808283809,
+      "recall_macro": 0.8123337200969312,
+      "f1_macro": 0.8047014276483889,
+      "f1_weighted": 0.8570978249958072,
+      "per_class_f1": {
+        "road": 0.8380149812734082,
+        "water": 0.8022598870056498,
+        "electricity": 0.9041095890410958,
+        "drainage": 0.5786802030456852,
+        "other": 0.9004424778761062
+      },
+      "confusion_matrix": [
+        [
+          895,
+          5,
+          9,
+          67,
+          80
+        ],
+        [
+          3,
+          71,
+          0,
+          3,
+          9
+        ],
+        [
+          20,
+          2,
+          297,
+          2,
+          19
+        ],
+        [
+          49,
+          8,
+          2,
+          114,
+          9
+        ],
+        [
+          113,
+          5,
+          9,
+          26,
+          1221
+        ]
+      ]
+    },
+    "logistic_regression_c2.0": {
+      "accuracy": 0.8620803159973667,
+      "precision_macro": 0.8103106612142857,
+      "recall_macro": 0.8101859668029269,
+      "f1_macro": 0.8099323263615045,
+      "f1_weighted": 0.8630641393321221,
+      "per_class_f1": {
+        "road": 0.8443616029822927,
+        "water": 0.8092485549132948,
+        "electricity": 0.913767019667171,
+        "drainage": 0.576,
+        "other": 0.906284454244763
+      },
+      "confusion_matrix": [
+        [
+          906,
+          4,
+          8,
+          59,
+          79
+        ],
+        [
+          3,
+          70,
+          0,
+          3,
+          10
+        ],
+        [
+          18,
+          2,
+          302,
+          2,
+          16
+        ],
+        [
+          56,
+          7,
+          2,
+          108,
+          9
+        ],
+        [
+          107,
+          4,
+          9,
+          21,
+          1233
+        ]
+      ]
+    },
+    "linear_svm_calibrated_c0.5": {
+      "accuracy": 0.8703094140882159,
+      "precision_macro": 0.8330596335330036,
+      "recall_macro": 0.7911629673763931,
+      "f1_macro": 0.8092533669007572,
+      "f1_weighted": 0.867975376880363,
+      "per_class_f1": {
+        "road": 0.8545034642032333,
+        "water": 0.8095238095238095,
+        "electricity": 0.9226100151745068,
+        "drainage": 0.5488958990536278,
+        "other": 0.9107336465486086
+      },
+      "confusion_matrix": [
+        [
+          925,
+          4,
+          7,
+          33,
+          87
+        ],
+        [
+          5,
+          68,
+          0,
+          2,
+          11
+        ],
+        [
+          17,
+          2,
+          304,
+          1,
+          16
+        ],
+        [
+          68,
+          6,
+          2,
+          87,
+          19
+        ],
+        [
+          94,
+          2,
+          6,
+          12,
+          1260
+        ]
+      ]
+    },
+    "linear_svm_calibrated_c1.5": {
+      "accuracy": 0.869321922317314,
+      "precision_macro": 0.8300222714103447,
+      "recall_macro": 0.7869945916061409,
+      "f1_macro": 0.805094778658658,
+      "f1_weighted": 0.8666063739134946,
+      "per_class_f1": {
+        "road": 0.8538390379278445,
+        "water": 0.7976190476190477,
+        "electricity": 0.9186746987951807,
+        "drainage": 0.5448717948717948,
+        "other": 0.9104693140794223
+      },
+      "confusion_matrix": [
+        [
+          923,
+          4,
+          10,
+          31,
+          88
+        ],
+        [
+          6,
+          67,
+          0,
+          2,
+          11
+        ],
+        [
+          15,
+          2,
+          305,
+          1,
+          17
+        ],
+        [
+          70,
+          6,
+          2,
+          85,
+          19
+        ],
+        [
+          92,
+          3,
+          7,
+          11,
+          1261
+        ]
+      ]
+    },
+    "complement_naive_bayes_a0.1": {
+      "accuracy": 0.8485845951283739,
+      "precision_macro": 0.8150582505914616,
+      "recall_macro": 0.7331225437062912,
+      "f1_macro": 0.7619397306762543,
+      "f1_weighted": 0.8421412436518713,
+      "per_class_f1": {
+        "road": 0.8391167192429022,
+        "water": 0.7692307692307693,
+        "electricity": 0.8922155688622755,
+        "drainage": 0.41605839416058393,
+        "other": 0.8930772018847408
+      },
+      "confusion_matrix": [
+        [
+          931,
+          3,
+          11,
+          20,
+          91
+        ],
+        [
+          9,
+          60,
+          0,
+          3,
+          14
+        ],
+        [
+          20,
+          3,
+          298,
+          1,
+          18
+        ],
+        [
+          88,
+          2,
+          5,
+          57,
+          30
+        ],
+        [
+          115,
+          2,
+          14,
+          11,
+          1232
+        ]
+      ]
+    },
+    "complement_naive_bayes_a0.5": {
+      "accuracy": 0.8360763660302831,
+      "precision_macro": 0.8414036038332732,
+      "recall_macro": 0.6495166349698784,
+      "f1_macro": 0.6984832763851705,
+      "f1_weighted": 0.8221379804677383,
+      "per_class_f1": {
+        "road": 0.8319856244384546,
+        "water": 0.5984251968503937,
+        "electricity": 0.8860759493670886,
+        "drainage": 0.29310344827586204,
+        "other": 0.8828261629940539
+      },
+      "confusion_matrix": [
+        [
+          926,
+          1,
+          4,
+          9,
+          116
+        ],
+        [
+          12,
+          38,
+          0,
+          2,
+          34
+        ],
+        [
+          27,
+          1,
+          280,
+          1,
+          31
+        ],
+        [
+          105,
+          0,
+          1,
+          34,
+          42
+        ],
+        [
+          100,
+          1,
+          7,
+          4,
+          1262
+        ]
+      ]
+    }
+  },
+  "testResults": {
+    "accuracy": 0.8762343647136274,
+    "precision_macro": 0.8302769575890006,
+    "recall_macro": 0.8390882074671178,
+    "f1_macro": 0.8333159883124124,
+    "f1_weighted": 0.8779346026268481,
+    "per_class_f1": {
+      "road": 0.8628192999053926,
+      "water": 0.8505747126436781,
+      "electricity": 0.9124423963133641,
+      "drainage": 0.6246851385390428,
+      "other": 0.916058394160584
+    },
+    "confusion_matrix": [
+      [
+        912,
+        7,
+        6,
+        54,
+        77
+      ],
+      [
+        1,
+        74,
+        0,
+        5,
+        6
+      ],
+      [
+        22,
+        0,
+        297,
+        5,
+        16
+      ],
+      [
+        38,
+        7,
+        1,
+        124,
+        11
+      ],
+      [
+        85,
+        0,
+        7,
+        28,
+        1255
+      ]
+    ]
+  },
+  "split": {
+    "train": 9113,
+    "validation": 3038,
+    "test": 3038
+  },
+  "createdAt": "2026-11-16T21:07:24.393294+00:00",
+  "limitations": [
+    "Labels are mapped from municipal service types and may not match CivicPulse language perfectly.",
+    "Performance is an offline benchmark and should be re-evaluated on CivicPulse-labelled complaints."
+  ]
+}
