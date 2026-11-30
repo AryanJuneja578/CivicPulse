@@ -2,6 +2,10 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 
+if (!process.env.JWT_SECRET?.trim() || process.env.JWT_SECRET === "fallback_secret") {
+  throw new Error("JWT_SECRET must be configured with a private signing secret.");
+}
+
 const env = {
   PORT: process.env.PORT || 8080,
   NODE_ENV: process.env.NODE_ENV || "development",

@@ -39,7 +39,7 @@ const registerUser = async (req, res, next) => {
 
     if (!allowedRegisterRoles.includes(role)) {
       res.status(400);
-      throw new Error("Invalid account type.");
+      throw new Error("Invalid registration role.");
     }
 
     const userExists = await User.findOne({ email });

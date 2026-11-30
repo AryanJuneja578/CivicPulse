@@ -1,7 +1,7 @@
+import { AuthContext } from "../hooks/useAuth";
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -14,7 +14,7 @@ import {
   registerUser,
 } from "../services/authService";
 
-const AuthContext = createContext(null);
+
 
 const getSavedUser = () => {
   try {
@@ -69,7 +69,9 @@ export const AuthProvider = ({ children }) => {
   const register = useCallback(
     async (userData, options = {}) => {
       const data = await registerUser(userData);
+
       if (data.token) saveAuth(data);
+      else clearAuth();
 
       if (!options.silent) {
         toast.success("Registration successful");
@@ -77,7 +79,7 @@ export const AuthProvider = ({ children }) => {
 
       return data.user;
     },
-    [saveAuth]
+    [saveAuth, clearAuth]
   );
 
   const logout = useCallback(
@@ -117,7 +119,7 @@ export const AuthProvider = ({ children }) => {
   }, [clearAuth]);
 
   useEffect(() => {
-    refreshProfile();
+    return schedulePageLoad(refreshProfile);
   }, [refreshProfile]);
 
   const value = useMemo(
@@ -144,14 +146,4 @@ export const AuthProvider = ({ children }) => {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
-
-export const useAuthContext = () => {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuthContext must be used inside AuthProvider");
-  }
-
-  return context;
 };

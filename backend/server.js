@@ -43,6 +43,14 @@ if (env.NODE_ENV === "development") {
   app.use(morgan("dev"));
 }
 
+const { useLocalEvidence, localDirectory } = require("./services/evidenceStorage");
+if (useLocalEvidence) {
+  app.use("/api/local-evidence", express.static(localDirectory, {
+    index: false,
+    setHeaders(res) { res.set("X-Content-Type-Options", "nosniff"); },
+  }));
+}
+
 /* API routes */
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);

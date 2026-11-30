@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -58,7 +59,7 @@ const DepartmentComplaintDetails = () => {
   };
 
   useEffect(() => {
-    fetchDetails();
+    return schedulePageLoad(fetchDetails);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 

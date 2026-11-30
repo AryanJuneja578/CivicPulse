@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -16,6 +16,8 @@ import { createComplaint } from "../services/complaintService";
 import { uploadComplaintImage } from "../services/uploadService";
 import PriorityScoreCard from "../components/PriorityScoreCard";
 import DuplicateAlertBox from "../components/DuplicateAlertBox";
+
+import PhotoDraft from "../components/PhotoDraft";
 
 const categoryOptions = [
   { value: "", label: "Auto Detect by AI" },
@@ -76,14 +78,16 @@ const ReportIssue = () => {
     subcategory: "",
     imageUrl: "",
     address: "",
-    city: "Kolkata",
-    state: "West Bengal",
+    city: "",
+    state: "",
     lat: "",
     lng: "",
   });
 
   const [selectedImage, setSelectedImage] = useState(null);
   const [previewImage, setPreviewImage] = useState("");
+  const [photoRevision, setPhotoRevision] = useState(0);
+  useEffect(() => () => { if (previewImage) URL.revokeObjectURL(previewImage); }, [previewImage]);
   const [analysis, setAnalysis] = useState(null);
   const attempt = useRef(null);
   const [duplicate, setDuplicate] = useState(null);
@@ -111,6 +115,7 @@ const ReportIssue = () => {
   const handleImageChange = (event) => {
     const file = event.target.files?.[0];
 
+    event.target.value = "";
     if (!file) return;
 
     const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -125,6 +130,7 @@ const ReportIssue = () => {
       return;
     }
 
+    setPhotoRevision((value) => value + 1);
     setSelectedImage(file);
     setPreviewImage(URL.createObjectURL(file));
 
@@ -274,9 +280,7 @@ const ReportIssue = () => {
 
       toast.success("Complaint submitted successfully");
 
-      setTimeout(() => {
-        navigate(`/complaints/${data.complaint._id}`);
-      }, 900);
+      navigate(`/complaints/${data.complaint._id}`);
     } catch (error) {
       toast.error(error.message || "Complaint submission failed");
     } finally {
@@ -300,6 +304,60 @@ const ReportIssue = () => {
       <div className="complaint-layout">
         <section className="complaint-form-card">
           <form onSubmit={handleSubmit} className="complaint-form">
+            <div className="image-upload-section">
+              <label>
+                Upload Issue Image (sent to Google Gemini for suggestions)
+                <div className="file-upload-box">
+                  <UploadCloud size={20} />
+                  <span>
+                    {selectedImage ? selectedImage.name : "Choose image from device"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/jpg,image/webp"
+                    onChange={handleImageChange}
+                  />
+                </div>
+              </label>
+
+              <label>
+                Or Paste Image URL
+                <div className="input-with-icon">
+                  <ImagePlus size={18} />
+                  <input
+                    type="url"
+                    name="imageUrl"
+                    placeholder="Paste image URL"
+                    value={formData.imageUrl}
+                    onChange={handleChange}
+                    disabled={Boolean(selectedImage)}
+                  />
+                </div>
+              </label>
+            </div>
+
+            {(previewImage || formData.imageUrl) && (
+              <div className="image-preview-box full-field">
+                <button type="button" onClick={removeImage}>
+                  <X size={18} />
+                </button>
+                <img
+                  src={previewImage || formData.imageUrl}
+                  alt="Complaint preview"
+                />
+              </div>
+            )}
+
+            {selectedImage && (
+              <PhotoDraft key={photoRevision} file={selectedImage}
+                hasDetails={Boolean(formData.title || formData.description || formData.category)}
+                onApply={(draft) => {
+                  setFormData((prev) => ({ ...prev, ...draft }));
+                  setAnalysis(null);
+                  toast.success("Draft added. Review the details below.");
+                }}
+              />
+            )}
             <label className="full-field">
               Issue Title
               <input
@@ -357,50 +415,6 @@ const ReportIssue = () => {
               </select>
             </label>
 
-            <div className="image-upload-section">
-              <label>
-                Upload Issue Image
-                <div className="file-upload-box">
-                  <UploadCloud size={20} />
-                  <span>
-                    {selectedImage ? selectedImage.name : "Choose image from device"}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/jpg,image/webp"
-                    onChange={handleImageChange}
-                  />
-                </div>
-              </label>
-
-              <label>
-                Or Paste Image URL
-                <div className="input-with-icon">
-                  <ImagePlus size={18} />
-                  <input
-                    type="url"
-                    name="imageUrl"
-                    placeholder="Paste image URL"
-                    value={formData.imageUrl}
-                    onChange={handleChange}
-                    disabled={Boolean(selectedImage)}
-                  />
-                </div>
-              </label>
-            </div>
-
-            {(previewImage || formData.imageUrl) && (
-              <div className="image-preview-box full-field">
-                <button type="button" onClick={removeImage}>
-                  <X size={18} />
-                </button>
-                <img
-                  src={previewImage || formData.imageUrl}
-                  alt="Complaint preview"
-                />
-              </div>
-            )}
-
             <label className="full-field">
               Address
               <div className="input-with-icon">
@@ -421,7 +435,6 @@ const ReportIssue = () => {
               <input
                 type="text"
                 name="city"
-                placeholder="Enter city"
                 value={formData.city}
                 onChange={handleChange}
               />
@@ -432,7 +445,6 @@ const ReportIssue = () => {
               <input
                 type="text"
                 name="state"
-                placeholder="Enter state"
                 value={formData.state}
                 onChange={handleChange}
               />
@@ -443,7 +455,7 @@ const ReportIssue = () => {
               <input
                 type="number"
                 step="any"
-                name="lat"
+                name="lat" min="-90" max="90" required
                 placeholder="Auto/manual latitude"
                 value={formData.lat}
                 onChange={handleChange}
@@ -455,7 +467,7 @@ const ReportIssue = () => {
               <input
                 type="number"
                 step="any"
-                name="lng"
+                name="lng" min="-180" max="180" required
                 placeholder="Auto/manual longitude"
                 value={formData.lng}
                 onChange={handleChange}

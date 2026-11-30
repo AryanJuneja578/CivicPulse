@@ -1,19 +1,9 @@
+const { getDepartmentScope, canManageComplaint } = require("../utils/complaintAccess");
 const Complaint = require("../models/Complaint");
 const StatusTimeline = require("../models/StatusTimeline");
 const ResolutionProof = require("../models/ResolutionProof");
-const cloudinary = require("../config/cloudinary");
+const { uploadEvidence } = require("../services/evidenceStorage");
 const { createStatusTimeline } = require("../utils/statusTimeline");
-
-const uploadBufferToCloudinary = async (file, folder) => {
-  const base64Image = `data:${file.mimetype};base64,${file.buffer.toString(
-    "base64"
-  )}`;
-
-  return cloudinary.uploader.upload(base64Image, {
-    folder,
-    resource_type: "image",
-  });
-};
 
 const { complaintScope } = require("../services/access");
 
@@ -59,6 +49,11 @@ const getAssignedComplaintDetails = async (req, res, next) => {
     if (!complaint) {
       res.status(404);
       throw new Error("Complaint not found.");
+    }
+
+    if (!(await canManageComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
     }
 
     const timeline = await StatusTimeline.find({
@@ -108,6 +103,11 @@ const updateDepartmentComplaintStatus = async (req, res, next) => {
       throw new Error("Complaint not found.");
     }
 
+    if (!(await canManageComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
+    }
+
     const oldStatus = complaint.status;
     complaint.status = status;
 
@@ -117,6 +117,7 @@ const updateDepartmentComplaintStatus = async (req, res, next) => {
 
     if (status === "Resolved") {
       complaint.resolvedAt = new Date();
+      complaint.resolutionNote = workRemark || complaint.departmentRemark;
     }
 
     complaint.$where = complaintScope(req.user);
@@ -164,7 +165,12 @@ const uploadResolutionProof = async (req, res, next) => {
       throw new Error("Complaint not found.");
     }
 
-    const result = await uploadBufferToCloudinary(
+    if (!(await canManageComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
+    }
+
+    const result = await uploadEvidence(
       req.file,
       "civicpulse/resolution-proofs"
     );
@@ -185,11 +191,13 @@ const uploadResolutionProof = async (req, res, next) => {
 
     if (proofType === "before") {
       proof.beforeImageUrl = result.secure_url;
+      complaint.beforeImage = result.secure_url;
       proof.proofStatus = "Before Uploaded";
     }
 
     if (proofType === "after") {
       proof.afterImageUrl = result.secure_url;
+      complaint.afterImage = result.secure_url;
       proof.proofStatus = proof.beforeImageUrl ? "Completed" : "After Uploaded";
     }
 

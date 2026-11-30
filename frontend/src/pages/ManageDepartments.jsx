@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { useEffect, useState } from "react";
 import { Building2, Plus, Save } from "lucide-react";
 import toast from "react-hot-toast";
@@ -36,7 +37,7 @@ const ManageDepartments = () => {
   };
 
   useEffect(() => {
-    fetchDepartments();
+    return schedulePageLoad(fetchDepartments);
   }, []);
 
   const updateDepartmentField = (id, field, value) => {

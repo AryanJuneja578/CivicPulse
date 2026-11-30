@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { getAdminDepartments } from "../services/adminPanelService";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Save, Search, ShieldAlert, Users, XCircle } from "lucide-react";
@@ -31,7 +32,7 @@ const ManageUsers = () => {
   };
 
   useEffect(() => {
-    fetchUsers();
+    return schedulePageLoad(fetchUsers);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

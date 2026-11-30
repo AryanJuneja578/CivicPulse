@@ -125,7 +125,7 @@ const Register = () => {
         <div className="auth-brand">
           <ShieldCheck size={36} />
           <h1>Create Account</h1>
-          <p>Register as a citizen, department officer, or admin.</p>
+          <p>Register as a citizen or request admin access.</p>
         </div>
 
         <div className="register-profile-upload">
@@ -233,9 +233,7 @@ const Register = () => {
             Account Type
             <select name="role" value={formData.role} onChange={handleChange}>
               <option value={USER_ROLES.CITIZEN}>Citizen</option>
-              <option value={USER_ROLES.DEPARTMENT_OFFICER}>
-                Department Officer
-              </option>
+              <option value={USER_ROLES.DEPARTMENT_OFFICER}>Department officer (approval required)</option>
               <option value={USER_ROLES.ADMIN}>
                 Admin Request
               </option>

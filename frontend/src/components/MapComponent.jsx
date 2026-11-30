@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme } from "../hooks/useTheme";
 
 const getMarkerColor = (markerColor) => {
   if (markerColor === "red") return "#ef4444";
@@ -15,6 +15,7 @@ const MapComponent = ({ markers = [] }) => {
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRefs = useRef([]);
+  const initialDark = useRef(isDark);
 
   useEffect(() => {
     const token = import.meta.env.VITE_MAPBOX_TOKEN;
@@ -25,7 +26,7 @@ const MapComponent = ({ markers = [] }) => {
 
     mapRef.current = new mapboxgl.Map({
       container: mapContainerRef.current,
-      style: isDark
+      style: initialDark.current
         ? "mapbox://styles/mapbox/dark-v11"
         : "mapbox://styles/mapbox/streets-v12",
       center: [88.3639, 22.5726],

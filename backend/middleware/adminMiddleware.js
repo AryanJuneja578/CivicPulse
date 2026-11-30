@@ -6,7 +6,7 @@ const adminOnly = (req, res, next) => {
     return next(new Error("Not authorized. Please login first."));
   }
 
-  if (req.user.role !== USER_ROLES.ADMIN) {
+  if (req.user.role !== USER_ROLES.ADMIN || req.user.isApproved !== true) {
     res.status(403);
     return next(new Error("Admin access required."));
   }

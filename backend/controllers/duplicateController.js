@@ -1,4 +1,6 @@
-const { complaintIdentifier } = require("../services/access");
+const { isObjectIdOrHexString } = require("mongoose");
+const { canReadComplaint } = require("../utils/complaintAccess");
+const { complaintScope, complaintIdentifier } = require("../services/access");
 const DuplicateReport = require("../models/DuplicateReport");
 const Complaint = require("../models/Complaint");
 const { checkDuplicateOnly } = require("../services/duplicateService");
@@ -43,8 +45,8 @@ const checkDuplicate = async (req, res, next) => {
 const getAllDuplicateReports = async (req, res, next) => {
   try {
     const duplicateReports = await DuplicateReport.find({})
-      .populate("originalComplaint", "complaintId title status category location aiScore")
-      .populate("duplicateComplaint", "complaintId title status category location aiScore")
+      .populate("originalComplaint", req.user.role === "admin" ? "complaintId title status category location aiScore" : "complaintId")
+      .populate("duplicateComplaint", req.user.role === "admin" ? "complaintId title status category location aiScore" : "complaintId")
       .sort({ createdAt: -1 });
 
     return res.status(200).json({
@@ -62,10 +64,10 @@ const getDuplicateReportByComplaint = async (req, res, next) => {
     const { complaintId } = req.params;
 
     const complaint = await Complaint.findOne({
-      ...complaintIdentifier(complaintId),
+      ...complaintIdentifier(complaintId), ...complaintScope(req.user),
     });
 
-    if (!complaint) {
+    if (!complaint || !(await canReadComplaint(req.user, complaint))) {
       res.status(404);
       throw new Error("Complaint not found.");
     }
@@ -76,8 +78,8 @@ const getDuplicateReportByComplaint = async (req, res, next) => {
         { duplicateComplaint: complaint._id },
       ],
     })
-      .populate("originalComplaint", "complaintId title status category location aiScore")
-      .populate("duplicateComplaint", "complaintId title status category location aiScore")
+      .populate("originalComplaint", req.user.role === "admin" ? "complaintId title status category location aiScore" : "complaintId")
+      .populate("duplicateComplaint", req.user.role === "admin" ? "complaintId title status category location aiScore" : "complaintId")
       .sort({ createdAt: -1 });
 
     return res.status(200).json({

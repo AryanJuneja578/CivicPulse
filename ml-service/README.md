@@ -41,3 +41,7 @@ Request:
 ```
 
 Response fields are `predictedCategory`, `categoryConfidence`, `alternativePredictions`, `modelVersion`, and `predictionStatus`. The status is `auto_accepted` only when the calibrated probability meets the configured threshold; otherwise the caller receives `manual_review`.
+
+## Photo suggestions on the complaint form
+
+The backend sends selected device photos to Google Gemini for editable complaint suggestions. Configure GEMINI_API_KEY in the backend environment. GEMINI_VISION_MODEL optionally overrides gemini-3.1-flash-lite. If suggestions are unavailable, residents can enter details manually.

@@ -1,7 +1,13 @@
-import { useAuthContext } from "../context/AuthContext";
+import { createContext, useContext } from "react";
 
-const useAuth = () => {
-  return useAuthContext();
-};
+export const AuthContext = createContext(null);
 
-export default useAuth;
+export default function useAuth() {
+  const context = useContext(AuthContext);
+
+  if (!context) {
+    throw new Error("useAuthContext must be used inside AuthProvider");
+  }
+
+  return context;
+}

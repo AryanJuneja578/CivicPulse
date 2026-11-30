@@ -1,3 +1,4 @@
+import { schedulePageLoad } from "../utils/schedulePageLoad";
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -31,7 +32,7 @@ const Analytics = () => {
   };
 
   useEffect(() => {
-    fetchAnalytics();
+    return schedulePageLoad(fetchAnalytics);
   }, []);
 
   if (loading) {

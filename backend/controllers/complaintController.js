@@ -1,3 +1,4 @@
+const { getDepartmentScope, canManageComplaint, canReadComplaint } = require("../utils/complaintAccess");
 const { complaintScope } = require("../services/access");
 const Complaint = require("../models/Complaint");
 const Department = require("../models/Department");
@@ -87,7 +88,7 @@ const createComplaint = async (req, res, next) => {
     });
 
     const departmentName = aiPreview.department;
-    const department = await Department.findOne({ name: departmentName });
+    const department = await Department.findOne({ name: departmentName, isActive: true });
     const triageStatus = userSelectedCategory
       ? "user_selected"
       : categoryPrediction.serviceAvailable
@@ -129,7 +130,7 @@ const createComplaint = async (req, res, next) => {
       assignedDepartmentId: department ? department._id : null,
       imageUrl,
       location,
-      status: COMPLAINT_STATUS.AI_ANALYZED,
+      status: department ? COMPLAINT_STATUS.ASSIGNED : COMPLAINT_STATUS.AI_ANALYZED,
       reportedBy: req.user._id,
       escalationDeadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
     });
@@ -209,6 +210,11 @@ const getComplaintById = async (req, res, next) => {
       throw new Error("Complaint not found.");
     }
 
+    if (!(await canReadComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
+    }
+
     const timeline = await StatusTimeline.find({ complaint: complaint._id })
       .populate("updatedBy", "name email role")
       .sort({ createdAt: 1 });
@@ -236,6 +242,11 @@ const getComplaintByComplaintId = async (req, res, next) => {
     if (!complaint) {
       res.status(404);
       throw new Error("Complaint not found.");
+    }
+
+    if (!(await canReadComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
     }
 
     const timeline = await StatusTimeline.find({ complaint: complaint._id })
@@ -266,6 +277,11 @@ const updateComplaintStatus = async (req, res, next) => {
     if (!complaint) {
       res.status(404);
       throw new Error("Complaint not found.");
+    }
+
+    if (!(await canManageComplaint(req.user, complaint))) {
+      res.status(403);
+      throw new Error("Access denied for this complaint.");
     }
 
     if (req.user.role === USER_ROLES.DEPARTMENT_OFFICER &&
