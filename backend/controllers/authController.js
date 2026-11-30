@@ -1,3 +1,4 @@
+const { staffApproved } = require("../services/access");
 const User = require("../models/User");
 const generateToken = require("../utils/generateToken");
 
@@ -48,12 +49,7 @@ const registerUser = async (req, res, next) => {
       throw new Error("User already exists with this email.");
     }
 
-    const activeAdminCount = await User.countDocuments({
-      role: "admin",
-      isActive: true,
-    });
-    const adminApproved = role === "admin" && activeAdminCount === 0;
-
+    const isCitizen = role === "citizen";
     const user = await User.create({
       name,
       email,
@@ -63,16 +59,14 @@ const registerUser = async (req, res, next) => {
       city,
       address,
 
-      // The first admin bootstraps the system; later admin requests need approval.
-      isApproved: role === "admin" ? adminApproved : true,
-      approvalStatus: role === "admin"
-        ? adminApproved
-          ? "Approved"
-          : "Pending"
-        : "Approved",
+      isApproved: isCitizen,
+      approvalStatus: isCitizen ? "Approved" : "Pending",
       isActive: true,
     });
 
+    if (!isCitizen) {
+      return res.status(202).json({ success: true, user: user.getPublicProfile() });
+    }
     return sendAuthResponse(res, 201, user);
   } catch (error) {
     next(error);
@@ -84,7 +78,7 @@ const loginUser = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
       res.status(400);
       throw new Error("Email and password are required.");
     }
@@ -108,14 +102,9 @@ const loginUser = async (req, res, next) => {
       throw new Error("Your account is inactive. Please contact an Admin.");
     }
 
-    // ✅ Admin pending approval block
-    if (user.role === "admin" && !user.isApproved) {
+    if (!staffApproved(user)) {
       res.status(403);
-      throw new Error(
-        user.approvalStatus === "Rejected"
-          ? "Your admin account request was rejected by an Admin."
-          : "Your admin account is pending Admin approval."
-      );
+      throw new Error("Staff approval is required.");
     }
 
     return sendAuthResponse(res, 200, user);

@@ -1,9 +1,12 @@
-const generateComplaintId = () => {
-  const year = new Date().getFullYear();
-  const timestamp = Date.now().toString().slice(-6);
-  const random = Math.floor(100 + Math.random() * 900);
+const mongoose = require("mongoose");
+const Counter = mongoose.model("Counter", new mongoose.Schema({
+  _id: String, value: Number,
+}));
 
-  return `CFX-${year}-${timestamp}${random}`;
+module.exports = async function generateComplaintId() {
+  const year = new Date().getUTCFullYear();
+  const counter = await Counter.findOneAndUpdate(
+    { _id: "complaint-" + year }, { $inc: { value: 1 } }, { upsert: true, new: true }
+  );
+  return "CP-" + year + "-" + String(counter.value).padStart(4, "0");
 };
-
-module.exports = generateComplaintId;

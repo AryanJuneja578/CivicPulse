@@ -29,7 +29,7 @@ router.get(
   getAllDuplicateReports
 );
 
-router.get("/:complaintId", protect, getDuplicateReportByComplaint);
+router.get("/:complaintId", protect, authorizeRoles(USER_ROLES.ADMIN), getDuplicateReportByComplaint);
 
 router.put(
   "/:id/status",

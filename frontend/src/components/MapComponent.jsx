@@ -61,34 +61,24 @@ const MapComponent = ({ markers = [] }) => {
     markerRefs.current = [];
 
     markers.forEach((marker) => {
-      if (!marker.location?.lng || !marker.location?.lat) return;
+      if (!Number.isFinite(marker.location?.lng) || !Number.isFinite(marker.location?.lat)) return;
 
       const markerElement = document.createElement("div");
       markerElement.className = "custom-map-marker";
       markerElement.style.backgroundColor = getMarkerColor(marker.markerColor);
 
-      const popupHtml = `
-        <div class="map-popup">
-          <h3>${marker.title}</h3>
-          <p><b>ID:</b> ${marker.complaintId}</p>
-          <p><b>Status:</b> ${marker.status}</p>
-          <p><b>Urgency:</b> ${marker.urgency}</p>
-          <p><b>AI Score:</b> ${marker.aiScore}/100</p>
-          <p><b>Department:</b> ${marker.department}</p>
-          <p><b>Address:</b> ${marker.location?.address || "N/A"}</p>
-        </div>
-      `;
+      const label = marker.title + " · " + marker.count + " reports";
 
       const mapMarker = new mapboxgl.Marker(markerElement)
         .setLngLat([marker.location.lng, marker.location.lat])
-        .setPopup(new mapboxgl.Popup({ offset: 18 }).setHTML(popupHtml))
+        .setPopup(new mapboxgl.Popup({ offset: 18 }).setText(label))
         .addTo(mapRef.current);
 
       markerRefs.current.push(mapMarker);
     });
 
     const validMarkers = markers.filter(
-      (marker) => marker.location?.lng && marker.location?.lat
+      (marker) => Number.isFinite(marker.location?.lng) && Number.isFinite(marker.location?.lat)
     );
 
     if (validMarkers.length > 0) {

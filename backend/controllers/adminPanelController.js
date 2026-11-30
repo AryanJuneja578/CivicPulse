@@ -121,6 +121,11 @@ const updateComplaintByAdmin = async (req, res, next) => {
       complaint.subcategory = taxonomy.subcategory;
       complaint.taxonomyVersion = "v2-five-category-hierarchical";
     }
+    if (urgency || department) {
+      complaint.triageJob = "overridden";
+      complaint.priorityDeptSource = "admin";
+      complaint.priorityDeptConfidence = undefined;
+    }
     if (urgency) complaint.urgency = urgency;
     if (aiScore !== undefined && aiScore !== "") complaint.aiScore = Number(aiScore);
     if (adminRemark !== undefined) complaint.adminRemark = adminRemark;

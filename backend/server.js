@@ -26,7 +26,7 @@ const escalationRoutes = require("./routes/escalationRoutes");
 const otpRoutes = require("./routes/otpRoutes");
 const app = express();
 
-connectDB();
+
 
 app.use(
   cors({
@@ -49,6 +49,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/departments", departmentRoutes);
 app.use("/api/complaints", complaintRoutes);
+app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/otp", otpRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/priority", priorityRoutes);
@@ -91,6 +92,11 @@ if (env.NODE_ENV === "production") {
 app.use(notFound);
 app.use(errorHandler);
 
-app.listen(env.PORT, () => {
-  console.log(`🚀 CivicPulse server running on port ${env.PORT}`);
-});
+if (require.main === module) {
+  connectDB().then(async () => {
+    await require("./models/Complaint").init();
+    require("./services/triageWorker").startWorker();
+    app.listen(env.PORT, () => console.log("CivicPulse listening on port " + env.PORT));
+  }).catch(() => { console.error("Backend startup failed. Check database configuration."); process.exitCode = 1; });
+}
+module.exports = app;

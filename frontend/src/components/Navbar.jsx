@@ -83,6 +83,7 @@ const Navbar = () => {
 
         {isAuthenticated ? (
           <>
+            <NavLink to="/notifications" onClick={() => setOpen(false)}>Updates</NavLink>
             <NavLink to={dashboardPath} onClick={() => setOpen(false)}>
               <LayoutDashboard size={17} />
               Dashboard

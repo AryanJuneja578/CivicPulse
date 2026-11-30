@@ -1,7 +1,7 @@
 import api from "./api";
 
-export const createComplaint = async (complaintData) => {
-  const { data } = await api.post("/complaints", complaintData);
+export const createComplaint = async (complaintData, key) => {
+  const { data } = await api.post("/complaints", complaintData, { headers: { "Idempotency-Key": key } });
   return data;
 };
 

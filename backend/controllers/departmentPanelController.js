@@ -1,5 +1,4 @@
 const Complaint = require("../models/Complaint");
-const Department = require("../models/Department");
 const StatusTimeline = require("../models/StatusTimeline");
 const ResolutionProof = require("../models/ResolutionProof");
 const cloudinary = require("../config/cloudinary");
@@ -16,37 +15,13 @@ const uploadBufferToCloudinary = async (file, folder) => {
   });
 };
 
-const getOfficerDepartmentNames = async (user) => {
-  const departments = await Department.find({
-    $or: [
-      { email: user.email },
-      { officerEmail: user.email },
-      { officerName: user.name },
-    ],
-  });
-
-  if (departments.length === 0) {
-    return [];
-  }
-
-  return departments.map((department) => department.name);
-};
+const { complaintScope } = require("../services/access");
 
 const getAssignedComplaints = async (req, res, next) => {
   try {
     const { status, urgency, search } = req.query;
 
-    const officerDepartments = await getOfficerDepartmentNames(req.user);
-
-    const query = {};
-
-    if (officerDepartments.length > 0) {
-      query.department = { $in: officerDepartments };
-    } else if (req.user.department) {
-      query.department = req.user.department;
-    } else {
-      query.department = { $exists: true };
-    }
+    const query = complaintScope(req.user);
 
     if (status) query.status = status;
     if (urgency) query.urgency = urgency;
@@ -77,7 +52,7 @@ const getAssignedComplaints = async (req, res, next) => {
 
 const getAssignedComplaintDetails = async (req, res, next) => {
   try {
-    const complaint = await Complaint.findById(req.params.id)
+    const complaint = await Complaint.findOne({ _id: req.params.id, ...complaintScope(req.user) })
       .populate("reportedBy", "name email phone trustScore")
       .populate("assignedDepartmentId", "name category officerName email phone");
 
@@ -126,7 +101,7 @@ const updateDepartmentComplaintStatus = async (req, res, next) => {
       throw new Error("Invalid department status.");
     }
 
-    const complaint = await Complaint.findById(req.params.id);
+    const complaint = await Complaint.findOne({ _id: req.params.id, ...complaintScope(req.user) });
 
     if (!complaint) {
       res.status(404);
@@ -144,6 +119,7 @@ const updateDepartmentComplaintStatus = async (req, res, next) => {
       complaint.resolvedAt = new Date();
     }
 
+    complaint.$where = complaintScope(req.user);
     await complaint.save();
 
     await createStatusTimeline({
@@ -181,7 +157,7 @@ const uploadResolutionProof = async (req, res, next) => {
       throw new Error("Proof type must be before or after.");
     }
 
-    const complaint = await Complaint.findById(req.params.id);
+    const complaint = await Complaint.findOne({ _id: req.params.id, ...complaintScope(req.user) });
 
     if (!complaint) {
       res.status(404);
@@ -223,6 +199,7 @@ const uploadResolutionProof = async (req, res, next) => {
     }
 
     await proof.save();
+    complaint.$where = complaintScope(req.user);
     await complaint.save();
 
     await createStatusTimeline({
@@ -251,13 +228,7 @@ const uploadResolutionProof = async (req, res, next) => {
 
 const getDepartmentPerformance = async (req, res, next) => {
   try {
-    const officerDepartments = await getOfficerDepartmentNames(req.user);
-
-    const query = {};
-
-    if (officerDepartments.length > 0) {
-      query.department = { $in: officerDepartments };
-    }
+    const query = complaintScope(req.user);
 
     const [
       assigned,

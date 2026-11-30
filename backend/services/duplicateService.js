@@ -76,8 +76,11 @@ const checkDuplicateOnly = async ({
     location,
   });
   return {
-    ...result,
-    matches: (result.matches || []).map(serializeMatch),
+    isDuplicate: result.isDuplicate,
+    similarityScore: result.similarityScore,
+    distanceInMeters: result.distanceInMeters,
+    duplicateConfidence: result.duplicateConfidence,
+    reason: result.reason,
   };
 };
 

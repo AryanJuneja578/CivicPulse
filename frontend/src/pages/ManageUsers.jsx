@@ -1,3 +1,4 @@
+import { getAdminDepartments } from "../services/adminPanelService";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Save, Search, ShieldAlert, Users, XCircle } from "lucide-react";
 import toast from "react-hot-toast";
@@ -9,6 +10,7 @@ import Loader from "../components/Loader";
 import EmptyState from "../components/EmptyState";
 
 const ManageUsers = () => {
+  const [departments, setDepartments] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -18,7 +20,8 @@ const ManageUsers = () => {
     setLoading(true);
 
     try {
-      const data = await getAdminUsers({ search, role });
+      const [data, directory] = await Promise.all([getAdminUsers({ search, role }), getAdminDepartments()]);
+      setDepartments(directory.departments || []);
       setUsers(data.users || []);
     } catch (error) {
       toast.error(error.message || "Failed to load users");
@@ -42,6 +45,7 @@ const ManageUsers = () => {
     try {
       await updateAdminUser(user._id, {
         role: user.role,
+        departmentIds: user.role === "department_officer" ? user.departmentIds : undefined,
         isActive: user.isActive,
         trustScore: user.role === "citizen" ? user.trustScore : undefined,
         approvalStatus: user.approvalStatus,
@@ -61,7 +65,7 @@ const ManageUsers = () => {
         isActive: true,
       });
 
-      toast.success("Admin approved successfully");
+      toast.success("Staff request approved");
       fetchUsers();
     } catch (error) {
       toast.error(error.message || "Approval failed");
@@ -75,7 +79,7 @@ const ManageUsers = () => {
         isActive: false,
       });
 
-      toast.success("Admin request rejected");
+      toast.success("Staff request rejected");
       fetchUsers();
     } catch (error) {
       toast.error(error.message || "Reject failed");
@@ -85,7 +89,7 @@ const ManageUsers = () => {
   if (loading) return <Loader text="Loading users..." />;
 
   const pendingAdmins = users.filter(
-    (user) => user.role === "admin" && user.approvalStatus === "Pending"
+    (user) => user.role !== "citizen" && (user.approvalStatus === "Pending" || (user.role === "department_officer" && user.isActive && !user.approvedBy))
   );
 
   return (
@@ -94,7 +98,7 @@ const ManageUsers = () => {
         <div>
           <span>Admin</span>
           <h1>Manage Users</h1>
-          <p>Approve admin requests, activate users, and manage roles.</p>
+          <p>Approve staff requests, activate users, and manage roles.</p>
         </div>
       </section>
 
@@ -102,7 +106,7 @@ const ManageUsers = () => {
         <section className="admin-table-card approval-request-card">
           <div className="table-title">
             <ShieldAlert size={20} />
-            <h2>{pendingAdmins.length} Pending Admin Requests</h2>
+            <h2>{pendingAdmins.length} Pending Staff Requests</h2>
           </div>
 
           <div className="approval-grid">
@@ -177,6 +181,7 @@ const ManageUsers = () => {
                   <th>Email</th>
                   <th>Phone</th>
                   <th>Role</th>
+                  <th>Departments</th>
                   <th>Approval</th>
                   <th>Citizen Trust</th>
                   <th>Active</th>
@@ -205,7 +210,18 @@ const ManageUsers = () => {
                     </td>
 
                     <td>
-                      {user.role === "admin" ? (
+                      {user.role === "department_officer" && (
+                        <select multiple aria-label={"Departments for " + user.name}
+                          value={user.departmentIds || []}
+                          onChange={e => updateUserField(user._id, "departmentIds",
+                            Array.from(e.target.selectedOptions, option => option.value))}>
+                          {departments.filter(d => d.isActive).map(d =>
+                            <option key={d._id} value={d._id}>{d.name}</option>)}
+                        </select>
+                      )}
+                    </td>
+                    <td>
+                      {user.role !== "citizen" ? (
                         <select
                           value={user.approvalStatus || "Pending"}
                           onChange={(event) =>

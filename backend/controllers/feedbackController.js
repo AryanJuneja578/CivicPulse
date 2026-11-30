@@ -1,3 +1,4 @@
+const { complaintIdentifier } = require("../services/access");
 const Complaint = require("../models/Complaint");
 const Feedback = require("../models/Feedback");
 const User = require("../models/User");
@@ -17,7 +18,7 @@ const createFeedback = async (req, res, next) => {
     }
 
     const complaint = await Complaint.findOne({
-      $or: [{ _id: complaintId }, { complaintId }],
+      ...complaintIdentifier(complaintId),
     });
 
     if (!complaint) {

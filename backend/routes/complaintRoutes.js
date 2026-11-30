@@ -18,7 +18,7 @@ const { USER_ROLES } = require("../constants/userRoles");
 
 const router = express.Router();
 
-router.post("/", protect, createComplaint);
+router.post("/", protect, authorizeRoles(USER_ROLES.CITIZEN), createComplaint);
 router.get("/my", protect, getMyComplaints);
 
 router.get(

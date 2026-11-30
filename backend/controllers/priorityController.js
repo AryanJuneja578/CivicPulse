@@ -1,3 +1,5 @@
+const Complaint = require("../models/Complaint");
+const { complaintScope, complaintIdentifier } = require("../services/access");
 const PriorityScore = require("../models/PriorityScore");
 const { analyzeOnly } = require("../services/aiPriorityService");
 
@@ -28,8 +30,10 @@ const analyzeComplaintPriority = async (req, res, next) => {
 
 const getPriorityByComplaint = async (req, res, next) => {
   try {
+    const complaint = await Complaint.findOne({ ...complaintIdentifier(req.params.complaintId), ...complaintScope(req.user) }).select("_id");
+    if (!complaint) return res.status(404).json({ success: false, message: "Complaint not found." });
     const priority = await PriorityScore.findOne({
-      complaint: req.params.complaintId,
+      complaint: complaint._id,
     }).populate("complaint", "complaintId title status");
 
     if (!priority) {

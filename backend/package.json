@@ -8,7 +8,9 @@
     "dev": "nodemon server.js",
     "seed:departments": "node seeders/departmentSeeder.js",
     "seed:admin": "node seeders/adminSeeder.js",
-    "migrate:category-taxonomy": "node scripts/migrateCategoryTaxonomy.js"
+    "migrate:category-taxonomy": "node scripts/migrateCategoryTaxonomy.js",
+    "test": "node --test tests/*.test.js",
+    "review:staff": "node scripts/reviewStaff.js"
   },
   "keywords": [
     "mern",

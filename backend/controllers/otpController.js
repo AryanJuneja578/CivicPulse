@@ -1,3 +1,7 @@
+const { createHmac } = require("node:crypto");
+const { JWT_SECRET } = require("../config/env");
+const verifier = (email, purpose, complaintId, otp) => createHmac("sha256", JWT_SECRET)
+  .update(JSON.stringify(["otp", email, purpose, complaintId, otp])).digest("hex");
 const User = require("../models/User");
 const OTP = require("../models/OTP");
 const Complaint = require("../models/Complaint");
@@ -46,23 +50,16 @@ const createOTPRecord = async ({
   const cleanComplaintId = complaintId ? complaintId.trim() : "";
   const otp = generateOTP();
 
-  await OTP.deleteMany({
-    email: cleanEmail,
-    purpose,
-    complaintId: cleanComplaintId,
-    isUsed: false,
-  });
-
-  const otpRecord = await OTP.create({
-    email: cleanEmail,
-    phone,
-    otp,
+  const id = createHmac("sha256", JWT_SECRET).update(JSON.stringify([cleanEmail, purpose, cleanComplaintId])).digest("hex").slice(0, 24);
+  const otpRecord = await OTP.findOneAndUpdate({ _id: id }, { $set: {
+    email: cleanEmail, phone, isUsed: false,
+    otp: verifier(cleanEmail, purpose, cleanComplaintId, otp),
     purpose,
     complaintId: cleanComplaintId,
     expiresAt: new Date(Date.now() + 10 * 60 * 1000),
     emailSent: false,
     emailError: "Email sending started...",
-  });
+  } }, { upsert: true, new: true });
 
   // ✅ Main Render fix: response wait korbe na, email background-e jabe
   setImmediate(() => {
@@ -82,23 +79,12 @@ const verifyOTPRecord = async ({ email, otp, purpose, complaintId = "" }) => {
   const cleanEmail = email.toLowerCase().trim();
   const cleanComplaintId = complaintId ? complaintId.trim() : "";
 
-  const record = await OTP.findOne({
-    email: cleanEmail,
-    otp,
-    purpose,
-    complaintId: cleanComplaintId,
-    isUsed: false,
-    expiresAt: { $gt: new Date() },
-  });
-
-  if (!record) {
-    return null;
-  }
-
-  record.isUsed = true;
-  await record.save();
-
-  return record;
+  if (typeof otp !== "string" || !/^\d{6}$/.test(otp)) return null;
+  return OTP.findOneAndUpdate({
+    email: cleanEmail, purpose, complaintId: cleanComplaintId,
+    otp: verifier(cleanEmail, purpose, cleanComplaintId, otp),
+    isUsed: false, expiresAt: { $gt: new Date() },
+  }, { $set: { isUsed: true } }, { new: true });
 };
 
 // POST /api/otp/forgot-password
@@ -115,21 +101,9 @@ const sendForgotPasswordOTP = async (req, res, next) => {
 
     const user = await User.findOne({ email: cleanEmail });
 
-    if (!user) {
-      res.status(404);
-      throw new Error("No account found with this email.");
-    }
-
-    const otpRecord = await createOTPRecord({
-      email: user.email,
-      purpose: "FORGOT_PASSWORD",
-    });
-
+    if (user) await createOTPRecord({ email: user.email, purpose: "FORGOT_PASSWORD" });
     return res.status(200).json({
-      success: true,
-      message: "OTP generated. Please check your Gmail inbox or spam folder.",
-      emailQueued: true,
-      otpId: otpRecord._id,
+      success: true, message: "If an account exists, a code will be emailed.", emailQueued: true,
     });
   } catch (error) {
     next(error);

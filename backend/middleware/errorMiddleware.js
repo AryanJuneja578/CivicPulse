@@ -5,7 +5,10 @@ const notFound = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  const inputError = ["ValidationError", "CastError", "SyntaxError"].includes(err.name);
+  const statusCode = res.statusCode !== 200 ? res.statusCode :
+    ["JsonWebTokenError", "TokenExpiredError"].includes(err.name) ? 401 :
+    inputError ? 400 : err.code === 11000 ? 409 : 500;
 
   res.status(statusCode).json({
     success: false,

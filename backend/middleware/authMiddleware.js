@@ -1,3 +1,4 @@
+const { staffApproved } = require("../services/access");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const env = require("../config/env");
@@ -36,6 +37,10 @@ const protect = async (req, res, next) => {
       throw new Error("Your account has been deactivated.");
     }
 
+    if (!staffApproved(user)) {
+      res.status(403);
+      throw new Error("Staff approval is required.");
+    }
     req.user = user;
     next();
   } catch (error) {

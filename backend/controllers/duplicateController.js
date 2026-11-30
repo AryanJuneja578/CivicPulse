@@ -1,3 +1,4 @@
+const { complaintIdentifier } = require("../services/access");
 const DuplicateReport = require("../models/DuplicateReport");
 const Complaint = require("../models/Complaint");
 const { checkDuplicateOnly } = require("../services/duplicateService");
@@ -61,7 +62,7 @@ const getDuplicateReportByComplaint = async (req, res, next) => {
     const { complaintId } = req.params;
 
     const complaint = await Complaint.findOne({
-      $or: [{ _id: complaintId }, { complaintId }],
+      ...complaintIdentifier(complaintId),
     });
 
     if (!complaint) {

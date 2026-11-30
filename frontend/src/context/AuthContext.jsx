@@ -69,8 +69,7 @@ export const AuthProvider = ({ children }) => {
   const register = useCallback(
     async (userData, options = {}) => {
       const data = await registerUser(userData);
-
-      saveAuth(data);
+      if (data.token) saveAuth(data);
 
       if (!options.silent) {
         toast.success("Registration successful");
