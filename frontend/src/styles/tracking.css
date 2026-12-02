@@ -5,6 +5,7 @@
 
 .tracking-header {
   margin-bottom: 26px;
+  text-align: center;
 }
 
 .tracking-header span {
@@ -37,6 +38,7 @@
 
 .tracking-card {
   max-width: 520px;
+  margin-inline: auto;
   padding: 28px;
 }
 
