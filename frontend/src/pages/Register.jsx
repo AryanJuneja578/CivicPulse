@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Camera, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import toast from "react-hot-toast";
 
 import useAuth from "../hooks/useAuth";
-import { getDashboardPathByRole, USER_ROLES } from "../utils/rolePermissions";
+import { getPostAuthPath, USER_ROLES } from "../utils/rolePermissions";
 import { uploadProfileImage } from "../services/uploadService";
 
 const Register = () => {
   const { register, refreshProfile } = useAuth();
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -109,7 +110,7 @@ const Register = () => {
         await refreshProfile();
       }
       toast.success("Account created successfully");
-      navigate(getDashboardPathByRole(registeredUser.role), { replace: true });
+      navigate(getPostAuthPath(registeredUser.role, state?.from), { replace: true });
     } catch (err) {
       const message = err.message || "Registration failed";
       setError(message);
@@ -275,7 +276,7 @@ const Register = () => {
         </form>
 
         <p className="auth-switch">
-          Already have an account? <Link to="/login">Citizen Login</Link>
+          Already have an account? <Link to="/login" state={state}>Citizen Login</Link>
         </p>
 
         <p className="auth-switch small-auth-links">

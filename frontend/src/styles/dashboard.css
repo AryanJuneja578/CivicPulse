@@ -72,6 +72,34 @@
   min-height: 260px;
 }
 
+.citizen-dashboard .dashboard-grid {
+  margin-bottom: 20px;
+}
+
+@media (min-width: 1051px) {
+  .citizen-dashboard .dashboard-grid,
+  .citizen-dashboard .dashboard-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.latest-complaint h3 {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.latest-complaint a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.latest-complaint-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .dashboard-card h2 {
   font-size: 28px;
   color: #0f172a;

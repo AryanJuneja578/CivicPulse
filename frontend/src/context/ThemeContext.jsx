@@ -5,12 +5,16 @@ import { useEffect, useMemo, useState } from "react";
 
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(
-    () => localStorage.getItem("civicfix_theme") || "light"
+    () => document.documentElement.dataset.theme
   );
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("civicfix_theme", theme);
+    try {
+      localStorage.setItem("civicfix_theme", theme);
+    } catch {
+      // The selected theme still applies for this visit.
+    }
   }, [theme]);
 
   const toggleTheme = () => {

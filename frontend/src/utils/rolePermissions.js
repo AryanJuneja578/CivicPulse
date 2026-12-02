@@ -21,3 +21,8 @@ export const getDashboardPathByRole = (role) => {
       return "/dashboard";
   }
 };
+
+export const getPostAuthPath = (role, from) =>
+  role === USER_ROLES.CITIZEN && from?.pathname === "/report-issue"
+    ? "/report-issue"
+    : getDashboardPathByRole(role);

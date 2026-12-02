@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogIn, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
 
 import useAuth from "../hooks/useAuth";
-import { USER_ROLES, getDashboardPathByRole } from "../utils/rolePermissions";
+import { USER_ROLES, getPostAuthPath } from "../utils/rolePermissions";
 
 const Login = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { login, logout } = useAuth();
 
   const [formData, setFormData] = useState({
@@ -48,7 +49,7 @@ const Login = () => {
       }
 
       toast.success("Login successful");
-      navigate(getDashboardPathByRole(loggedInUser.role));
+      navigate(getPostAuthPath(loggedInUser.role, state?.from), { replace: true });
     } catch (err) {
       const message = err.message || "Login failed. Please check your details.";
       setError(message);
@@ -64,7 +65,9 @@ const Login = () => {
         <div className="auth-brand">
           <ShieldCheck size={42} />
           <h1>Citizen & Officer Login</h1>
-          <p>Login as citizen or department officer.</p>
+          <p>{state?.from?.pathname === "/report-issue"
+            ? "Sign in with your citizen account to report an issue."
+            : "Login as citizen or department officer."}</p>
         </div>
 
         {error && <div className="auth-error">{error}</div>}
@@ -105,7 +108,7 @@ const Login = () => {
         </form>
 
         <p className="auth-switch">
-          New citizen? <Link to="/register">Create Account</Link>
+          New citizen? <Link to="/register" state={state}>Create Account</Link>
         </p>
 
         <p className="auth-switch">

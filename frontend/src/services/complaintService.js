@@ -5,8 +5,8 @@ export const createComplaint = async (complaintData, key) => {
   return data;
 };
 
-export const getMyComplaints = async () => {
-  const { data } = await api.get("/complaints/my");
+export const getMyComplaints = async (options) => {
+  const { data } = await api.get("/complaints/my", options);
   return data;
 };
 

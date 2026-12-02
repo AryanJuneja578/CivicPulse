@@ -1,65 +1,48 @@
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
-  ArrowRight,
+  FilePlus2,
   BarChart3,
   Brain,
   CheckCircle2,
   MapPinned,
   Route,
+  SearchCheck,
   ShieldCheck,
 } from "lucide-react";
+import useAuth from "../hooks/useAuth";
+import { getDashboardPathByRole, USER_ROLES } from "../utils/rolePermissions";
 
 const Home = () => {
+  const { isAuthenticated, user } = useAuth();
+  const isStaff = isAuthenticated && user.role !== USER_ROLES.CITIZEN;
   return (
     <main>
       <section className="home-hero">
         <div className="hero-content">
-          <div className="hero-badge">
-            <Brain size={18} />
-            Smart City · AI-Assisted Complaint Management
-          </div>
-
           <h1>
-            Report local issues with <span>AI-powered civic tracking</span>
+            Report a local issue. <span>Track its progress.</span>
           </h1>
 
           <p>
-            CivicPulse helps citizens report broken roads, garbage, drainage,
-            streetlights, waterlogging, and unsafe public infrastructure with
-            photo, location, AI priority score, duplicate detection, department
-            routing, and resolution tracking.
+            From a broken streetlight to a blocked drain, tell us what needs
+            attention and where. Follow your complaint through to resolution.
           </p>
 
           <div className="hero-actions">
-            <Link to="/register" className="primary-btn">
-              Start Reporting <ArrowRight size={18} />
+            <Link to={isStaff ? getDashboardPathByRole(user.role) : "/report-issue"} className="primary-btn">
+              {isStaff ? "Open dashboard" : <><FilePlus2 size={18} /> Report an issue</>}
             </Link>
-            <Link to="/map" className="secondary-btn">
-              View Heatmap <MapPinned size={18} />
+            <Link to="/track-complaint" className="secondary-btn">
+              <SearchCheck size={18} /> Track a complaint
             </Link>
           </div>
 
-          <div className="hero-metrics">
-            <div>
-              <strong>10</strong>
-              <span>Departments</span>
-            </div>
-            <div>
-              <strong>AI</strong>
-              <span>Priority Engine</span>
-            </div>
-            <div>
-              <strong>OTP</strong>
-              <span>Tracking Ready</span>
-            </div>
-          </div>
         </div>
 
         <div className="hero-panel">
           <div className="panel-top">
-            <span className="critical-dot"></span>
-            <p>Live Complaint Analysis</p>
+            <p>Example complaint · Electrical hazard</p>
           </div>
 
           <div className="ai-score-card">
