@@ -6,21 +6,38 @@ import MapComponent from "../components/MapComponent";
 import HeatmapLegend from "../components/HeatmapLegend";
 import Loader from "../components/Loader";
 
+const areaName = ({ lat, lng }) => `Area ${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+
+function summarizeAreas(markers) {
+  const areas = new Map();
+  for (const marker of markers) {
+    const zoneName = areaName(marker);
+    const zone = areas.get(zoneName) || { zoneName, count: 0, high: 0 };
+    zone.count++;
+    if (marker.priority === "High" || marker.priority === "Critical") zone.high++;
+    areas.set(zoneName, zone);
+  }
+  return Array.from(areas.values(), (zone) => ({
+    ...zone,
+    heatLevel: zone.high >= 3 || zone.count >= 8 ? "Red" : zone.high > 0 || zone.count >= 4 ? "Yellow" : "Green",
+  })).sort((a, b) => b.count - a.count);
+}
+
 const MapView = () => {
-  const [zones, setZones] = useState([]);
   const [markers, setMarkers] = useState([]);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState("");
 
   const fetchHeatmap = async () => {
     setLoading(true);
+    setError("");
 
     try {
       const data = await getPublicHeatmapData();
-      setZones(data.zones || []);
-      setMarkers(data.markers || []);
-    } catch (error) {
-      console.error(error.message);
+      setMarkers(data.markers);
+    } catch {
+      setError("Complaint locations could not be loaded. Refresh to try again.");
     } finally {
       setLoading(false);
     }
@@ -30,11 +47,11 @@ const MapView = () => {
     return schedulePageLoad(fetchHeatmap);
   }, []);
 
-  const filteredMarkers = useMemo(() => {
-    return markers.filter((marker) => {
-      return marker.title.toLowerCase().includes(keyword.toLowerCase());
-    });
-  }, [markers, keyword]);
+  const zones = useMemo(() => summarizeAreas(markers), [markers]);
+  const search = keyword.trim().toLowerCase();
+  const filteredMarkers = useMemo(() => markers.filter((marker) =>
+    [marker.id, marker.category, marker.status, areaName(marker)].some((value) =>
+      value.toLowerCase().includes(search))), [markers, search]);
 
   const redZones = zones.filter((zone) => zone.heatLevel === "Red").length;
   const yellowZones = zones.filter((zone) => zone.heatLevel === "Yellow").length;
@@ -51,8 +68,8 @@ const MapView = () => {
           <span>Public Civic Heatmap</span>
           <h1>Live Civic Issue Map</h1>
           <p>
-            Explore complaint hotspots, report counts, and area-wise civic
-            issue zones.
+            Explore complaint hotspots weighted by priority. Zoom in and select
+            a point to see its complaint ID, category, and status.
           </p>
         </div>
 
@@ -62,6 +79,8 @@ const MapView = () => {
         </button>
       </section>
 
+      {error && <p role="alert">{error}</p>}
+      {!error && <>
       <section className="map-summary-grid">
         <div className="map-summary-card red-zone-card">
           <strong>{redZones}</strong>
@@ -89,7 +108,8 @@ const MapView = () => {
           <Search size={18} />
           <input
             type="text"
-            placeholder="Search map areas"
+            aria-label="Search complaints or map areas"
+            placeholder="Search by ID, category, status, or area"
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
           />
@@ -100,7 +120,8 @@ const MapView = () => {
 
       <section className="map-layout">
         <div className="map-card">
-          <MapComponent markers={filteredMarkers} />
+          <MapComponent markers={filteredMarkers} emptyMessage={markers.length
+            ? "No complaints match your search." : "No complaints with a location yet"} />
         </div>
 
         <aside className="map-side">
@@ -117,10 +138,10 @@ const MapView = () => {
             ) : (
               <div className="zone-list">
                 {zones.slice(0, 8).map((zone) => (
-                  <div className="zone-item" key={`${zone.zoneName}-${zone.area}`}>
+                  <div className="zone-item" key={zone.zoneName}>
                     <div>
                       <h4>{zone.zoneName}</h4>
-                      <p>{zone.area}</p>
+                      <p>{zone.count} {zone.count === 1 ? "report" : "reports"}</p>
                     </div>
 
                     <span className={`zone-pill zone-${zone.heatLevel.toLowerCase()}`}>
@@ -137,7 +158,7 @@ const MapView = () => {
       <section className="marker-list-section">
         <h2>
           <MapPinned size={24} />
-          Reporting areas
+          Located complaints
         </h2>
 
         {filteredMarkers.length === 0 ? (
@@ -146,13 +167,14 @@ const MapView = () => {
           <div className="marker-list-grid">
             {filteredMarkers.slice(0, 12).map((marker) => (
               <div className="marker-card" key={marker.id}>
-                <h3>{marker.title}</h3>
-                <p>{marker.count} reports</p>
+                <h3>{marker.id}</h3>
+                <p>{marker.category} · {marker.status}</p>
               </div>
             ))}
           </div>
         )}
       </section>
+      </>}
     </main>
   );
 };

@@ -95,8 +95,28 @@ test("registration, intake, department scope, retries, notifications and triage"
   await request(assigned.path, { token: root, method: "PUT", body: { approvalStatus: "Rejected" } });
   assert.equal((await request("/department-panel/complaints", { token: assigned.token })).status, 403);
   const map = await request("/heatmap/public");
-  assert.equal(map.markers.length, 1);
-  assert.equal(JSON.stringify(map).includes(body.location.address), false);
+  assert.deepEqual(map, { status: 200, markers: [{
+    id: c.complaintId, category: c.category, priority: c.urgency, status: "In Progress",
+    lat: body.location.lat, lng: body.location.lng,
+  }] });
+  await t.test("heatmap includes zero and boundary coordinates, filters invalid legacy positions", async () => {
+    const coords = [[0, 0], [-90, 180], [90, -180], [null, 5], ["30", 76], [30, 181],
+      [91, 76], [[30], 76], [NaN, 76], [30, Infinity]];
+    const fixtures = coords.map(([lat, lng], i) => ({
+      complaintId: "heatmap-test-" + i, location: { lat, lng }, status: "Closed",
+    }));
+    const { insertedIds } = await Complaint.collection.insertMany(fixtures);
+    try {
+      const { markers } = await request("/heatmap/public");
+      assert.equal(markers.length, 4);
+      for (const [i, [lat, lng]] of coords.slice(0, 3).entries()) {
+        assert.deepEqual(markers.find(marker => marker.id === fixtures[i].complaintId),
+          { id: fixtures[i].complaintId, category: "other", priority: "Medium", status: "Closed", lat, lng });
+      }
+    } finally {
+      await Complaint.collection.deleteMany({ _id: { $in: Object.values(insertedIds) } });
+    }
+  });
   const duplicate = await post(randomUUID());
   assert.equal(duplicate.duplicate.isDuplicate, true);
   assert.equal((await post(randomUUID(), { ...body, location: { address: "No GPS" } })).duplicate.isDuplicate, false);

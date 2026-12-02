@@ -113,8 +113,21 @@
 }
 
 .map-card {
+  position: relative;
   overflow: hidden;
   min-height: 620px;
+}
+
+.map-notice {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: calc(100% - 80px);
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
 }
 
 .map-container {

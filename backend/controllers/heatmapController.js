@@ -8,11 +8,7 @@ const getPublicHeatmap = async (req, res, next) => {
   try {
     const heatmapData = await getPublicHeatmapData();
 
-    return res.status(200).json({
-      success: true,
-      message: "Public civic heatmap data fetched successfully.",
-      ...heatmapData,
-    });
+    return res.status(200).json(heatmapData);
   } catch (error) {
     next(error);
   }

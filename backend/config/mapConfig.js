@@ -1,3 +1,4 @@
+// Unused legacy configuration. The public map is rendered by Mapbox GL JS in the frontend.
 const mapConfig = {
   defaultCenter: {
     lat: 22.5726,

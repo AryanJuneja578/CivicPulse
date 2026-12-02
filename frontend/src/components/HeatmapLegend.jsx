@@ -1,29 +1,27 @@
 const HeatmapLegend = () => {
   return (
     <div className="heatmap-legend">
-      <h3>Heatmap Legend</h3>
+      <h3>Heatmap density</h3>
 
       <div className="legend-row">
         <span className="legend-dot red-dot"></span>
         <div>
-          <strong>Red Zone</strong>
-          <p>High complaints or critical pending issues</p>
+          <strong>High concentration</strong>
+          <p>Higher-priority reports contribute more heat.</p>
         </div>
       </div>
 
       <div className="legend-row">
         <span className="legend-dot yellow-dot"></span>
         <div>
-          <strong>Yellow Zone</strong>
-          <p>Medium complaint density</p>
+          <strong>Medium concentration</strong>
         </div>
       </div>
 
       <div className="legend-row">
         <span className="legend-dot green-dot"></span>
         <div>
-          <strong>Green Zone</strong>
-          <p>Resolved or low complaint density</p>
+          <strong>Low concentration</strong>
         </div>
       </div>
     </div>
