@@ -203,7 +203,7 @@ const DepartmentComplaintDetails = () => {
 
         <div className="department-score-box">
           <ClipboardCheck size={28} />
-          <small>AI Priority</small>
+          <small>Priority Score</small>
           <strong>{complaint.aiScore}/100</strong>
         </div>
       </section>

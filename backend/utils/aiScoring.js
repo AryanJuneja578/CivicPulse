@@ -288,7 +288,7 @@ const generateAIReason = ({
       ? riskFactors.join(" ")
       : "The issue appears to be normal priority based on the description.";
 
-  return `${keywordText} The complaint is classified as ${category} and routed to ${department}. Urgency is ${urgencyLevel} with AI score ${score}/100. ${riskText}`;
+  return `${keywordText} The complaint is classified as ${category} and routed to ${department}. Urgency is ${urgencyLevel} with a priority score of ${score}/100. ${riskText}`;
 };
 
 const analyzeComplaintText = ({

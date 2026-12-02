@@ -136,13 +136,13 @@ const AdminComplaintDetails = () => {
           </div>
 
           <div className="admin-card">
-            <h2>AI Analysis</h2>
+            <h2>Priority Assessment</h2>
             <p>{complaint.aiReason}</p>
 
             <div className="admin-mini-grid">
               <div>
                 <strong>{complaint.aiScore}/100</strong>
-                <span>AI Score</span>
+                <span>Priority Score</span>
               </div>
               <div>
                 <strong>
@@ -210,7 +210,7 @@ const AdminComplaintDetails = () => {
             </label>
 
             <label>
-              AI Score
+              Priority Score
               <input
                 type="number"
                 min="0"

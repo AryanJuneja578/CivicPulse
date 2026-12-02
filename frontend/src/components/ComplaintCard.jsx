@@ -25,7 +25,7 @@ const ComplaintCard = ({ complaint }) => {
 
         <div>
           <Brain size={16} />
-          <span>AI Score: {complaint.aiScore}/100</span>
+          <span>Priority Score: {complaint.aiScore}/100</span>
         </div>
 
         <div>

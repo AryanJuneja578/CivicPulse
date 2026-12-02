@@ -188,7 +188,7 @@ const TrackComplaint = () => {
 
               <div>
                 <strong>{complaint.aiScore}/100</strong>
-                <span>AI Score</span>
+                <span>Priority Score</span>
               </div>
 
               <div>

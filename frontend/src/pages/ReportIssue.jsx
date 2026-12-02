@@ -218,9 +218,9 @@ const ReportIssue = () => {
       });
 
       setAnalysis(data.analysis);
-      toast.success("AI analysis completed");
+      toast.success("Priority score ready");
     } catch (error) {
-      toast.error(error.message || "AI analysis failed");
+      toast.error(error.message || "Could not preview priority score");
     } finally {
       setAnalyzing(false);
     }
@@ -492,7 +492,7 @@ const ReportIssue = () => {
                 disabled={analyzing}
               >
                 <Brain size={18} />
-                {analyzing ? "Analyzing..." : "Preview AI Score"}
+                {analyzing ? "Analyzing..." : "Preview Priority Score"}
               </button>
 
               <button className="primary-btn" disabled={submitting}>
@@ -509,10 +509,10 @@ const ReportIssue = () => {
           ) : (
             <div className="ai-placeholder">
               <Brain size={42} />
-              <h3>AI Analysis Preview</h3>
+              <h3>Priority Score Preview</h3>
               <p>
-                Fill complaint details and click “Preview AI Score” to see
-                category, urgency, department, and AI reason.
+                Fill complaint details and click “Preview Priority Score” to see
+                the category, urgency, department, and reasons for the score.
               </p>
             </div>
           )}

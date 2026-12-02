@@ -47,7 +47,7 @@ const Home = () => {
 
           <div className="ai-score-card">
             <div>
-              <small>AI Priority Score</small>
+              <small>Priority Score</small>
               <h2>92/100</h2>
             </div>
             <span>Critical</span>
@@ -87,8 +87,8 @@ const Home = () => {
         <div className="features-grid">
           <div className="feature-card">
             <Brain />
-            <h3>AI Priority Engine</h3>
-            <p>Automatically detects urgency and gives a smart priority score.</p>
+            <h3>Priority Scoring</h3>
+            <p>Uses the complaint category and risk keywords to calculate priority.</p>
           </div>
 
           <div className="feature-card">

@@ -78,7 +78,7 @@ const ComplaintDetails = () => {
 
         <div className="details-score">
           <Brain size={26} />
-          <small>AI Score</small>
+          <small>Priority Score</small>
           <strong>{complaint.aiScore}/100</strong>
         </div>
       </section>
@@ -91,7 +91,7 @@ const ComplaintDetails = () => {
           </div>
 
           <div className="details-card">
-            <h2>AI Reason</h2>
+            <h2>Priority Explanation</h2>
             <p>{complaint.aiReason}</p>
           </div>
 

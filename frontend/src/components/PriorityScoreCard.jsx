@@ -10,7 +10,7 @@ const PriorityScoreCard = ({ analysis }) => {
     <div className="priority-score-card">
       <div className="priority-top">
         <div>
-          <span>AI Priority Analysis</span>
+          <span>Priority Score</span>
           <h3>{analysis.aiScore}/100</h3>
         </div>
 

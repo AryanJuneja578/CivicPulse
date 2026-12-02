@@ -116,7 +116,7 @@ const DepartmentComplaints = () => {
                   <th>Citizen</th>
                   <th>Urgency</th>
                   <th>Status</th>
-                  <th>AI Score</th>
+                  <th>Priority Score</th>
                   <th>Location</th>
                   <th>Action</th>
                 </tr>

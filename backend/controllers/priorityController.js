@@ -9,7 +9,7 @@ const analyzeComplaintPriority = async (req, res, next) => {
 
     if (!title || !description) {
       res.status(400);
-      throw new Error("Title and description are required for AI analysis.");
+      throw new Error("Title and description are required for priority scoring.");
     }
 
     const analysis = analyzeOnly({
@@ -20,7 +20,7 @@ const analyzeComplaintPriority = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: "AI priority analysis completed.",
+      message: "Priority scoring completed.",
       analysis,
     });
   } catch (error) {
