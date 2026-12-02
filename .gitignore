@@ -24,3 +24,6 @@ ml-service/.pytest_cache/
 venv/
 .venv/
 
+output/
+tmp/
+
