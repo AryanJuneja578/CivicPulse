@@ -1,10 +1,10 @@
 // Unused legacy configuration. The public map is rendered by Mapbox GL JS in the frontend.
 const mapConfig = {
   defaultCenter: {
-    lat: 22.5726,
-    lng: 88.3639,
+    lat: 30.3398,
+    lng: 76.3869,
   },
-  defaultZoom: 12,
+  defaultZoom: 13,
   provider: "OpenStreetMap",
 };
 

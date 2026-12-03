@@ -5,6 +5,7 @@ import { getPublicHeatmapData } from "../services/heatmapService";
 import MapComponent from "../components/MapComponent";
 import HeatmapLegend from "../components/HeatmapLegend";
 import Loader from "../components/Loader";
+import { CITY_VIEW_PRESETS, filterMarkersByCity } from "../utils/complaintMap";
 
 const areaName = ({ lat, lng }) => `Area ${lat.toFixed(2)}, ${lng.toFixed(2)}`;
 
@@ -28,6 +29,8 @@ const MapView = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState("");
+  const [selectedCity, setSelectedCity] = useState("patiala");
+  const [citySelectionTick, setCitySelectionTick] = useState(0);
 
   const fetchHeatmap = async () => {
     setLoading(true);
@@ -47,11 +50,20 @@ const MapView = () => {
     return schedulePageLoad(fetchHeatmap);
   }, []);
 
-  const zones = useMemo(() => summarizeAreas(markers), [markers]);
+  const cityMarkers = useMemo(
+    () => filterMarkersByCity(markers, selectedCity),
+    [markers, selectedCity]
+  );
+  const zones = useMemo(() => summarizeAreas(cityMarkers), [cityMarkers]);
   const search = keyword.trim().toLowerCase();
-  const filteredMarkers = useMemo(() => markers.filter((marker) =>
+  const filteredMarkers = useMemo(() => cityMarkers.filter((marker) =>
     [marker.id, marker.category, marker.status, areaName(marker)].some((value) =>
-      value.toLowerCase().includes(search))), [markers, search]);
+      value.toLowerCase().includes(search))), [cityMarkers, search]);
+
+  const handleCityChange = (event) => {
+    setSelectedCity(event.target.value);
+    setCitySelectionTick((tick) => tick + 1);
+  };
 
   const redZones = zones.filter((zone) => zone.heatLevel === "Red").length;
   const yellowZones = zones.filter((zone) => zone.heatLevel === "Yellow").length;
@@ -98,7 +110,7 @@ const MapView = () => {
         </div>
 
         <div className="map-summary-card">
-          <strong>{markers.length}</strong>
+          <strong>{cityMarkers.length}</strong>
           <span>Total Markers</span>
         </div>
       </section>
@@ -115,13 +127,28 @@ const MapView = () => {
           />
         </div>
 
-
+        <select
+          aria-label="Select city view"
+          value={selectedCity}
+          onChange={handleCityChange}
+        >
+          {Object.entries(CITY_VIEW_PRESETS).map(([key, preset]) => (
+            <option key={key} value={key}>
+              {preset.label}
+            </option>
+          ))}
+        </select>
       </section>
 
       <section className="map-layout">
         <div className="map-card">
-          <MapComponent markers={filteredMarkers} emptyMessage={markers.length
-            ? "No complaints match your search." : "No complaints with a location yet"} />
+          <MapComponent
+            markers={filteredMarkers}
+            selectedCity={selectedCity}
+            citySelectionTick={citySelectionTick}
+            emptyMessage={cityMarkers.length
+              ? "No complaints match your search." : "No complaints in this area yet"}
+          />
         </div>
 
         <aside className="map-side">

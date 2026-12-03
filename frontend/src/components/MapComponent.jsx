@@ -2,13 +2,26 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useTheme } from "../hooks/useTheme";
-import { addComplaintLayers, CIRCLES, DEFAULT_CENTER, SOURCE, toGeoJSON } from "../utils/complaintMap";
+import {
+  addComplaintLayers,
+  CIRCLES,
+  CITY_VIEW_PRESETS,
+  DEFAULT_CENTER,
+  DEFAULT_ZOOM,
+  SOURCE,
+  toGeoJSON,
+} from "../utils/complaintMap";
 
 const token = import.meta.env.VITE_MAPBOX_TOKEN?.trim();
 const missingToken = "Map unavailable: VITE_MAPBOX_TOKEN is not configured";
 let warnedAboutToken = false;
 
-export default function MapComponent({ markers, emptyMessage }) {
+export default function MapComponent({
+  markers,
+  emptyMessage,
+  selectedCity = "patiala",
+  citySelectionTick = 0,
+}) {
   const { isDark } = useTheme();
   const style = isDark ? "mapbox://styles/mapbox/dark-v11" : "mapbox://styles/mapbox/streets-v12";
   const data = useMemo(() => toGeoJSON(markers), [markers]);
@@ -29,8 +42,11 @@ export default function MapComponent({ markers, emptyMessage }) {
     let map;
     try {
       map = new mapboxgl.Map({
-        container: container.current, accessToken: token, style: currentStyle.current,
-        center: DEFAULT_CENTER, zoom: 11,
+        container: container.current,
+        accessToken: token,
+        style: currentStyle.current,
+        center: DEFAULT_CENTER,
+        zoom: DEFAULT_ZOOM,
       });
     } catch {
       // Mapbox reports WebGL initialization failures synchronously, before listeners can be attached.
@@ -83,14 +99,28 @@ export default function MapComponent({ markers, emptyMessage }) {
     if (!map) return;
     popupRef.current?.remove();
     map.getSource(SOURCE)?.setData(data);
-    if (data.features.length) {
-      const bounds = new mapboxgl.LngLatBounds();
-      data.features.forEach(({ geometry }) => bounds.extend(geometry.coordinates));
-      map.fitBounds(bounds, { padding: 48, maxZoom: 12, duration: 0 });
-    } else {
-      map.jumpTo({ center: DEFAULT_CENTER, zoom: 11 });
-    }
   }, [data]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || citySelectionTick === 0) return;
+    const preset = CITY_VIEW_PRESETS[selectedCity];
+    if (selectedCity === "patiala") {
+      map.jumpTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM });
+      return;
+    }
+    if (latestData.current.features.length) {
+      const bounds = new mapboxgl.LngLatBounds();
+      latestData.current.features.forEach(({ geometry }) => bounds.extend(geometry.coordinates));
+      map.fitBounds(bounds, {
+        padding: 48,
+        maxZoom: preset?.maxFitZoom || 12.5,
+        duration: 400,
+      });
+    } else if (preset) {
+      map.jumpTo({ center: preset.center, zoom: preset.zoom });
+    }
+  }, [selectedCity, citySelectionTick]);
 
   if (!token) return <div className="map-token-missing" role="status">{missingToken}</div>;
 

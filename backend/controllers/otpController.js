@@ -88,6 +88,14 @@ const verifyOTPRecord = async ({ email, otp, purpose, complaintId = "" }) => {
   }, { $set: { isUsed: true } }, { new: true });
 };
 
+const isEmailDeliveryAvailable = () =>
+  typeof sendOTPEmail.isEmailConfigured === "function"
+    ? sendOTPEmail.isEmailConfigured()
+    : true;
+
+const EMAIL_UNAVAILABLE_MESSAGE =
+  "Email service is not configured in this deployment.";
+
 // POST /api/otp/forgot-password
 const sendForgotPasswordOTP = async (req, res, next) => {
   try {
@@ -96,6 +104,15 @@ const sendForgotPasswordOTP = async (req, res, next) => {
     if (typeof email !== "string" || !email.trim()) {
       res.status(400);
       throw new Error("Email is required.");
+    }
+
+    if (!isEmailDeliveryAvailable()) {
+      console.warn("Forgot password OTP requested while email service is not configured.");
+      return res.status(503).json({
+        success: false,
+        code: "EMAIL_NOT_CONFIGURED",
+        message: EMAIL_UNAVAILABLE_MESSAGE,
+      });
     }
 
     const cleanEmail = email.toLowerCase().trim();
@@ -166,6 +183,15 @@ const sendComplaintTrackingOTP = async (req, res, next) => {
     if (typeof complaintId !== "string" || !complaintId.trim() || typeof email !== "string" || !email.trim()) {
       res.status(400);
       throw new Error("Complaint ID and email are required.");
+    }
+
+    if (!isEmailDeliveryAvailable()) {
+      console.warn("Complaint tracking OTP requested while email service is not configured.");
+      return res.status(503).json({
+        success: false,
+        code: "EMAIL_NOT_CONFIGURED",
+        message: EMAIL_UNAVAILABLE_MESSAGE,
+      });
     }
 
     const cleanEmail = email.toLowerCase().trim();

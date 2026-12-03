@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const Complaint = require("../models/Complaint");
 const User = require("../models/User");
 
+// Isolated loopback demo helper (civicpulse_demo only). Keep separate from seed:viva so Patiala hotspots are never duplicated.
 // Reserved identities keep reruns idempotent and cleanup scoped to these fixtures.
 const reporter = {
   _id: new mongoose.Types.ObjectId("637069637365656468656174"),

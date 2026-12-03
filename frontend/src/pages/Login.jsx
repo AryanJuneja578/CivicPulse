@@ -6,6 +6,9 @@ import toast from "react-hot-toast";
 import useAuth from "../hooks/useAuth";
 import { USER_ROLES, getPostAuthPath } from "../utils/rolePermissions";
 
+const emailFeaturesEnabled =
+  import.meta.env.VITE_ENABLE_EMAIL_FEATURES === "true";
+
 const Login = () => {
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -102,9 +105,11 @@ const Login = () => {
             {loading ? "Logging in..." : "Login"}
           </button>
 
-          <p className="auth-switch">
-            Forgot password? <Link to="/forgot-password">Reset Password</Link>
-          </p>
+          {emailFeaturesEnabled && (
+            <p className="auth-switch">
+              Forgot password? <Link to="/forgot-password">Reset Password</Link>
+            </p>
+          )}
         </form>
 
         <p className="auth-switch">

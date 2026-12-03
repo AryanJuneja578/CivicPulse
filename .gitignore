@@ -26,4 +26,6 @@ venv/
 
 output/
 tmp/
+backend/demo-credentials/
+**/seed-credentials.local.json
 

@@ -6,6 +6,9 @@ import toast from "react-hot-toast";
 import useAuth from "../hooks/useAuth";
 import { USER_ROLES } from "../utils/rolePermissions";
 
+const emailFeaturesEnabled =
+  import.meta.env.VITE_ENABLE_EMAIL_FEATURES === "true";
+
 const AdminLogin = () => {
   const navigate = useNavigate();
   const { login, logout } = useAuth();
@@ -96,9 +99,11 @@ const AdminLogin = () => {
             <LogIn size={18} />
             {loading ? "Logging in..." : "Login as Admin"}
           </button>
-          <p className="auth-switch">
-            Forgot password? <Link to="/forgot-password">Reset Password</Link>
-          </p>
+          {emailFeaturesEnabled && (
+            <p className="auth-switch">
+              Forgot password? <Link to="/forgot-password">Reset Password</Link>
+            </p>
+          )}
         </form>
 
         <p className="auth-switch">

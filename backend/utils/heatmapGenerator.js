@@ -30,6 +30,12 @@ const buildHeatmapZonesFromComplaints = async () => {
   const zoneMap = {};
 
   complaints.forEach((complaint) => {
+    const lat = complaint.location?.lat;
+    const lng = complaint.location?.lng;
+    if (typeof lat !== "number" || !Number.isFinite(lat) || typeof lng !== "number" || !Number.isFinite(lng)) {
+      return;
+    }
+
     const area = normalizeArea(complaint);
     const city = complaint.location?.city || "Unknown City";
     const zoneKey = `${area}-${city}`.toLowerCase();
@@ -45,8 +51,8 @@ const buildHeatmapZonesFromComplaints = async () => {
         resolvedCount: 0,
         pendingCount: 0,
         centerLocation: {
-          lat: complaint.location?.lat || 22.5726,
-          lng: complaint.location?.lng || 88.3639,
+          lat,
+          lng,
         },
         complaints: [],
       };

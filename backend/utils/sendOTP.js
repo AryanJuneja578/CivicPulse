@@ -1,4 +1,5 @@
 const createTransporter = require("../config/mailConfig");
+const { isEmailConfigured } = createTransporter;
 
 const getFromAddress = () => {
   const fromName = process.env.BREVO_FROM_NAME || "CivicPulse";
@@ -148,4 +149,5 @@ const sendOTPEmail = async ({ to, otp, purpose, complaintId = "" }) => {
   return info;
 };
 
+sendOTPEmail.isEmailConfigured = isEmailConfigured;
 module.exports = sendOTPEmail;

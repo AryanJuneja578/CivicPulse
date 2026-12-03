@@ -109,6 +109,86 @@ npm run seed:departments --prefix backend
 ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=your_strong_password npm run seed:admin --prefix backend
 ```
 
+#### Local demo supervisors
+
+From the repository root, run this command with a local development `MONGO_URI` in
+`backend/.env` and an active, approved admin in that database. On a fresh database,
+set `ADMIN_EMAIL` and `ADMIN_PASSWORD` and run `npm --prefix backend run seed:admin` first.
+
+```sh
+npm --prefix backend run seed:demo-supervisors
+```
+
+The command seeds the ten departments used by automatic routing and creates one
+approved Department Officer per department. Each account signs in at `/login`
+with a `demo.supervisor.<category>@example.invalid` email and has access to its
+department's complaints. The seed records the oldest approved, active admin as
+the approver. It accepts a named database on a loopback host in development or test.
+Application startup and the regular department seed do not create these accounts.
+
+The command prints the path to a private, gitignored
+`backend/demo-credentials/demo-supervisors-<run-id>.csv` containing only newly
+created logins. Keep this file for future sign-ins. Reruns preserve existing
+passwords, permissions, department details, routing rules, and earlier exports.
+A conflicting name, category, or account requires manual review. After an
+interrupted export, the same directory may contain a `.csv.pending` file for
+the last attempted account. Check its login locally before retaining that row.
+
+#### Viva presentation dataset
+
+From the repository root, use PowerShell to preview the fixture offline, then inspect the
+database configured through `MONGO_URI` (the process environment takes precedence over
+`backend/.env`). The dry run reads the target, prints a masked host, database, insert/reuse
+counts and confirmation token. It performs no database writes or credential exports.
+
+```powershell
+npm.cmd --prefix backend run seed:viva -- preview
+npm.cmd --prefix backend run seed:viva -- dry-run
+```
+
+Identify the database used by the portal you will present. Obtain explicit operator
+approval for that target and the printed plan before applying it. For a hosted database,
+record a pre-seed provider snapshot or point-in-time recovery timestamp. For self-managed
+MongoDB, use a protected database-scoped MongoDB Database Tools dump during a consistent
+backup window. Test any full restore in a separate database. The manifest supports
+selective recovery of seed inserts on standalone MongoDB as well.
+
+```powershell
+$plan = Read-Host 'Enter the reviewed target/plan confirmation'
+npm.cmd --prefix backend run seed:viva -- apply --confirm $plan
+npm.cmd --prefix backend run seed:viva -- verify
+```
+
+The main citizen is `viva.main@example.invalid` with 20 cases. The other eleven citizens
+share 80. Ten approved officers cover the automatic routing departments. Citizens and
+officers sign in at `/login`. Use an existing approved admin at `/admin-login`.
+Example.invalid accounts cannot receive email OTPs. All 100 reports use synthetic
+Punjab locations and clearly labelled illustrative priorities and work histories.
+The command inserts model-validated records directly, invokes the user password hook,
+and leaves the reports outside background triage queues.
+
+Keep the private `logins-and-manifest.json` at the gitignored target-specific path
+printed by the command. It holds passwords for this seed's new accounts and the
+ownership information needed for verification and cleanup. Keep a protected backup
+of that file. Use the same checkout, manifest and database configuration for reruns.
+The date window is anchored at first insertion. Rerunning the apply command verifies
+existing rows and resumes missing inserts. A changed demo record or conflicting
+account requires review. Existing passwords are never reset. After an interrupted
+operation, remove a leftover `operator.lock` only after checking its process has exited.
+
+```powershell
+npm.cmd --prefix backend run seed:viva -- cleanup-plan
+$cleanup = Read-Host 'Enter the reviewed cleanup confirmation'
+npm.cmd --prefix backend run seed:viva -- cleanup --confirm $cleanup --writers-paused
+```
+
+Quiesce other writers before confirming cleanup and keep them paused through completion.
+MongoDB does not enforce the application's cross-collection references. Cleanup checks
+both ObjectId and string references, refuses external dependencies, and verifies deletion
+of manifest-owned rows before removing the credential file. Reused departments, routing
+rules and the approving admin are preserved. If cleanup is interrupted, rerun
+`cleanup-plan` for the remaining rows and use its new token.
+
 ### 4. Run Locally
 
 Start the backend and frontend in separate terminals:

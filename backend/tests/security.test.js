@@ -207,3 +207,28 @@ test("JWT configuration fails closed for absent, blank and old fallback secrets"
   }
   assert.doesNotThrow(() => evaluate("private-test-signing-secret"));
 });
+
+test("OTP send handlers return 503 with clear message when email service is unconfigured", async () => {
+  const sendOTP = require("../utils/sendOTP");
+  const prev = ["BREVO_HOST", "BREVO_PORT", "BREVO_USER", "BREVO_PASS", "BREVO_FROM_EMAIL", "BREVO_FROM_NAME"]
+    .map(k => [k, process.env[k]]);
+  try {
+    for (const [k] of prev) delete process.env[k];
+    assert.equal(sendOTP.isEmailConfigured(), false);
+    const forgot = await invoke(otp.sendForgotPasswordOTP, { body: { email: "harpreet.kaur@example.com" } });
+    assert.equal(forgot.statusCode, 503);
+    assert.equal(forgot.body.code, "EMAIL_NOT_CONFIGURED");
+    assert.match(forgot.body.message, /Email service is not configured/);
+
+    const track = await invoke(otp.sendComplaintTrackingOTP, {
+      body: { complaintId: "CP-2026-0001", email: "harpreet.kaur@example.com" },
+    });
+    assert.equal(track.statusCode, 503);
+    assert.equal(track.body.code, "EMAIL_NOT_CONFIGURED");
+    assert.match(track.body.message, /Email service is not configured/);
+  } finally {
+    for (const [k, v] of prev) {
+      if (v !== undefined) process.env[k] = v;
+    }
+  }
+});

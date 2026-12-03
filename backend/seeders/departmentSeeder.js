@@ -1,16 +1,14 @@
 const mongoose = require("mongoose");
 const dotenv = require("dotenv");
-
-dotenv.config();
-
 const Department = require("../models/Department");
 const RoutingRule = require("../models/RoutingRule");
-const { DEPARTMENT_TYPES } = require("../constants/departmentTypes");
+const { categoryDepartmentMap } = require("../utils/departmentMapper");
 const { COMPLAINT_CATEGORIES } = require("../constants/complaintCategories");
+
+class SeedError extends Error {}
 
 const departments = [
   {
-    name: DEPARTMENT_TYPES.ROAD_MAINTENANCE,
     category: COMPLAINT_CATEGORIES.ROAD,
     description: "Handles broken roads, potholes, footpath damage, and road cracks.",
     officerName: "Road Officer",
@@ -20,7 +18,6 @@ const departments = [
     area: "All Zones",
   },
   {
-    name: DEPARTMENT_TYPES.SANITATION,
     category: COMPLAINT_CATEGORIES.SANITATION,
     description: "Handles garbage dumping, waste overflow, dirty public area, and dustbins.",
     officerName: "Sanitation Officer",
@@ -30,7 +27,6 @@ const departments = [
     area: "All Zones",
   },
   {
-    name: DEPARTMENT_TYPES.DRAINAGE,
     category: COMPLAINT_CATEGORIES.DRAINAGE,
     description: "Handles blocked drains, sewage overflow, and drainage issues.",
     officerName: "Drainage Officer",
@@ -40,7 +36,6 @@ const departments = [
     area: "All Zones",
   },
   {
-    name: DEPARTMENT_TYPES.STREETLIGHT_ELECTRICITY,
     category: COMPLAINT_CATEGORIES.ELECTRICITY,
     description: "Handles streetlight failure, electric poles, open wires, and electrical hazards.",
     officerName: "Electricity Officer",
@@ -50,7 +45,6 @@ const departments = [
     area: "All Zones",
   },
   {
-    name: DEPARTMENT_TYPES.WATER_SUPPLY,
     category: COMPLAINT_CATEGORIES.WATER,
     description: "Handles water leakage, pipe burst, no water supply, and contaminated water.",
     officerName: "Water Supply Officer",
@@ -60,7 +54,6 @@ const departments = [
     area: "All Zones",
   },
   {
-    name: DEPARTMENT_TYPES.PUBLIC_SAFETY,
     category: COMPLAINT_CATEGORIES.SAFETY,
     description: "Handles unsafe public places, open manholes, broken railings, and accident risks.",
     officerName: "Public Safety Officer",
@@ -70,7 +63,6 @@ const departments = [
     area: "All Zones",
   },
   {
-    name: DEPARTMENT_TYPES.PARKS_ENVIRONMENT,
     category: COMPLAINT_CATEGORIES.ENVIRONMENT,
     description: "Handles parks, fallen trees, pollution, and environmental issues.",
     officerName: "Environment Officer",
@@ -80,7 +72,6 @@ const departments = [
     area: "All Zones",
   },
   {
-    name: DEPARTMENT_TYPES.TRAFFIC,
     category: COMPLAINT_CATEGORIES.TRAFFIC,
     description: "Handles traffic signal problems, road blockage, illegal parking, and congestion.",
     officerName: "Traffic Officer",
@@ -90,7 +81,6 @@ const departments = [
     area: "All Zones",
   },
   {
-    name: DEPARTMENT_TYPES.HEALTH_HYGIENE,
     category: COMPLAINT_CATEGORIES.HEALTH,
     description: "Handles mosquito breeding, dirty water, public health risk, and hygiene issues.",
     officerName: "Health Officer",
@@ -100,7 +90,6 @@ const departments = [
     area: "All Zones",
   },
   {
-    name: DEPARTMENT_TYPES.GENERAL_CIVIC,
     category: COMPLAINT_CATEGORIES.OTHER,
     description: "Handles unclear complaints and issues needing manual review.",
     officerName: "General Civic Officer",
@@ -111,38 +100,48 @@ const departments = [
   },
 ];
 
-const seedDepartments = async () => {
-  try {
-    if (!process.env.MONGO_URI) {
-      console.error("❌ MONGO_URI missing in .env");
-      process.exit(1);
+async function seedDepartments() {
+  await Promise.all([Department.init(), RoutingRule.init()]);
+  const seeded = [];
+  for (const details of departments) {
+    const { category } = details;
+    const name = categoryDepartmentMap[category];
+    const now = new Date();
+    const dates = { createdAt: now, updatedAt: now };
+    // Matching both unique keys makes a conflicting legacy record visible.
+    // Disable automatic timestamps so a rerun performs no writes to existing rows.
+    let department;
+    try {
+      department = await Department.findOneAndUpdate(
+        { category, name },
+        { $setOnInsert: { ...details, name, ...dates } },
+        { upsert: true, new: true, timestamps: false }
+      );
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      department = await Department.findOne({ category, name });
+      if (!department) throw new SeedError(`Resolve the existing name/category conflict for ${name} (${category}).`);
     }
-
-    await mongoose.connect(process.env.MONGO_URI);
-
-    const createdDepartments = await Promise.all(departments.map(dept =>
-      Department.findOneAndUpdate({ category: dept.category }, { $setOnInsert: dept }, { new: true, upsert: true })
-    ));
-
-    const routingRules = createdDepartments.map((dept) => ({
-      category: dept.category,
-      departmentName: dept.name,
-      priorityLevel: "Medium",
-      assignedOfficer: dept.officerName,
-      escalationOfficer: dept.seniorOfficerName,
-      isActive: true,
-    }));
-
-    await Promise.all(routingRules.map(rule => RoutingRule.updateOne({ category: rule.category }, { $setOnInsert: rule }, { upsert: true })));
-
-    console.log("✅ 10 Departments seeded successfully");
-    console.log("✅ Routing rules seeded successfully");
-
-    process.exit(0);
-  } catch (error) {
-    console.error(`❌ Seeder Error: ${error.message}`);
-    process.exit(1);
+    await RoutingRule.updateOne({ category }, {
+      $setOnInsert: { category, departmentName: name, assignedOfficer: department.officerName,
+        escalationOfficer: department.seniorOfficerName, ...dates },
+    }, { upsert: true, timestamps: false });
+    seeded.push(department);
   }
-};
+  return seeded;
+}
 
-seedDepartments();
+if (require.main === module) {
+  dotenv.config({ quiet: true });
+  (async () => {
+    if (!process.env.MONGO_URI) throw new Error("Set MONGO_URI before seeding.");
+    await mongoose.connect(process.env.MONGO_URI);
+    const seeded = await seedDepartments();
+    console.log(`Seeded departments and routing rules for ${seeded.length} categories.`);
+  })().catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  }).finally(() => mongoose.disconnect());
+}
+
+module.exports = { seedDepartments, SeedError };
